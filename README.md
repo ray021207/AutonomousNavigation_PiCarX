@@ -20,7 +20,9 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 - [x] Basic forward/reverse/stop and steering tests
 - [x] Straight-line motion measurement (three trials, approximately 27 cm in 1 s at motor setting 20)
 - [x] Offline forward safety decision logic: 34 passing unit cases and obstacle-approach simulation
-- [ ] Reusable movement controller with simulated actuator — **next step**
+- [x] Reusable movement controller with simulated actuator: 6 passing integration cases (40 passing cases total)
+- [x] Replay of recorded ultrasonic measurements and stationary sensor-monitor code (syntax checked)
+- [ ] Offline speech recognition and destination interpretation — **next step**
 - [ ] Live sensor timing, motor integration and physical safety-stop validation
 - [ ] MPU6050 IMU integration (module received; headers need soldering)
 - [ ] Closed-loop turning and navigation
@@ -60,7 +62,9 @@ A deterministic safety controller should gate all movement commands; an AI agent
 - [docs/AUDIO_PIPELINE.md](docs/AUDIO_PIPELINE.md) — commands and audio settings.
 - [tests/](tests/) — small Python hardware tests reconstructed from the working session.
 - [src/safety/controller.py](src/safety/controller.py) — provisional distance/freshness checks and forward speed gating.
-- [simulation/](simulation/) — hardware-free unit cases and scripted obstacle approach.
+- [src/movement/controller.py](src/movement/controller.py) — motor interface integration with forward safety gating.
+- [src/hardware/](src/hardware/) — timestamped ultrasonic adapter and stationary monitoring script; pending Pi verification.
+- [simulation/](simulation/) — hardware-free unit cases, simulated actuator, scripted obstacle approach and recorded sensor replay.
 
 ## Offline development and tests
 
@@ -71,9 +75,11 @@ python -m simulation.test_safety
 python -m simulation.test_reading_age
 python -m simulation.test_safe_speed
 python -m simulation.obstacle_scenario
+python -m simulation.test_movement
+python -m simulation.replay_ultrasonic
 ```
 
-Reported local results: 12 distance + 10 freshness + 12 speed cases passed; the scripted approach produced motor settings 20, 20, 20, 10, 10, 0 at distances 100, 70, 45, 35, 24, 18 cm. The controller computes permitted speed only, with no physical motor output. These are not braking tests. The 20/40 cm thresholds, 2–350 cm accepted range, 0.5 s reading age cutoff and speed settings 20/10 are provisional. Real timestamps and reliable actuator stopping remain to be integrated.
+Reported local results: 12 distance + 10 freshness + 12 speed cases passed; the scripted approach produced motor settings 20, 20, 20, 10, 10, 0 at distances 100, 70, 45, 35, 24, 18 cm. Six movement integration cases also passed. The recorded ultrasonic replay slowed at 23.30 and 22.76 cm and stopped at 15.82 cm. The replay uses real recorded distances but synthetic reading ages and a simulated motor, not live timing or physical motor output. These are not braking tests. The 20/40 cm thresholds, 2–350 cm accepted range, 0.5 s reading age cutoff and speed settings 20/10 are provisional. The timestamped adapter and stationary monitor passed syntax checks on Windows; both still require live Pi verification. A live movement loop, reliable independent motor cutoff, and physical stopping performance remain unverified.
 
 ## Running the hardware tests
 
