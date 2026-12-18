@@ -7,7 +7,7 @@ current obstacle clearance. No metric floorplan or live SLAM is implied.
 from dataclasses import asdict, dataclass
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 def normalize(value):
@@ -56,9 +56,16 @@ class SemanticMap:
             raise ValueError(f"Duplicate viewpoint {node_id!r}")
         if isinstance(images, str):
             raise TypeError("Images must be a sequence of paths")
-        paths = tuple(str(Path(image)) for image in images)
-        if any(Path(img).is_absolute() or ".." in Path(img).parts for img in paths):
-            raise ValueError("Use relative image paths inside the map directory")
+        paths = []
+        for image in images:
+            # JSON maps must travel between Windows and Linux/Pi.
+            raw = str(image)
+            win = PureWindowsPath(raw)
+            posix = PurePosixPath(raw.replace(chr(92), "/"))
+            if win.drive or win.root or posix.is_absolute() or ".." in posix.parts or not posix.parts:
+                raise ValueError("Use relative image paths inside the map directory")
+            paths.append(posix.as_posix())
+        paths = tuple(paths)
         if not isinstance(note, str):
             raise TypeError("Expected textual note")
         self.nodes[node_id] = Viewpoint(node_id, terms(labels), paths, note)

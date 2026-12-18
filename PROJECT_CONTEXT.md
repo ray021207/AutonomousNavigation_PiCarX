@@ -1,7 +1,7 @@
 # Project context — AutonomousNavigation_PiCarX
 
 **Last checkpoint: December 17, 2026 (Arizona time)**  
-**Current phase:** Offline autonomy foundation reviewed locally, with dynamic intent, optional speech/vision interfaces, guided semantic mapping, relative yaw, graph planning and simulated integrated state machine. 77 passing offline test cases; hardware integration pending.  
+**Current phase:** Offline autonomy foundation reviewed locally, with dynamic intent, optional speech/vision interfaces, guided semantic mapping, relative yaw, graph planning and simulated integrated state machine. 78 passing offline test cases; hardware integration pending.  
 **Immediate next task:** Resume manually at Step 5 in docs/LEARNING_WALKTHROUGH.md; use the separate offline-autonomy-foundation review branch/worktree to preserve local changes. Do not power on or deploy to the Pi until hardware integration is reviewed.
 
 ## 1. User goal and learning approach
@@ -81,7 +81,7 @@ Pi, active cooler and Robot HAT mounted on standoffs; motors, sensors, camera an
 - `src/hardware/ultrasonic.py`: reads the physical ultrasonic interface and captures a monotonic timestamp before the sensor call; exceptions produce an invalid reading.
 - `src/hardware/monitor_ultrasonic.py`: stationary sensor monitoring with distance, age and safety decision output, motor stop and exit cleanup. Both hardware modules passed Windows syntax checks. Neither has been run on the Pi. Potential blocking I/O and actuator watchdog behavior need review before powered motion.
 
-## 5. Next work (one step at a time)
+## 5. Earlier roadmap (see updated Step 5–16 walkthrough in Section 7)
 
 1. Start offline speech-to-text and destination interpretation, using Windows while the robot is disconnected. Treat spoken destinations as goals, not direct motor commands. Verify software compatibility with Windows Python 3.14 and Pi Python 3.13 before choosing dependencies; no model selected yet.
 2. Review hardware integration, then test the actual ultrasonic adapter and monitor stationary/bench-only. Build and verify bounded live movement, stop/cancel, cleanup, nonblocking or time-bounded sensing, and independent motor cutoff before supervised low-speed floor tests, keeping a physical cutoff accessible. The official obstacle-avoidance example reverses on low/negative readings: do NOT use it as our safety controller. Rear/side obstacles are not covered by the forward ultrasonic sensor.
@@ -133,8 +133,8 @@ the user's laptop. Additional tests ran here on Linux Python 3.12.16 only.
   and explicit arrival confirmation. No live motor control or trajectory follower.
 - Phase 6: simulation/demo_autonomy.py ran synthetic route progression with
   earlier real distance samples, synthetic ages/position feedback and simulated
-  motor/beep. 37 new unittest methods passed and original 40 passed again.
-  77 total; optional dependency/model compatibility, latency and physical
+  motor/beep. 38 new unittest methods passed and original 40 passed again.
+  78 total; optional dependency/model compatibility, latency and physical
   performance are not proven.
 
 The learning record is docs/LEARNING_WALKTHROUGH.md (Steps 5–16 with commands,

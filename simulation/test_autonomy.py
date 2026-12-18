@@ -101,6 +101,14 @@ class GraphTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fixture().add_viewpoint("e", images=["../private.jpg"])
 
+    def test_portable_paths(self):
+        graph = SemanticMap()
+        graph.add_viewpoint("a", images=[r"views\entry.jpg"])
+        self.assertEqual(graph.nodes["a"].images, ("views/entry.jpg",))
+        for path in (r"C:\private.jpg", r"..\private.jpg", "/private.jpg"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                graph.add_viewpoint("b", images=[path])
+
     def test_persistence(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "m.json"

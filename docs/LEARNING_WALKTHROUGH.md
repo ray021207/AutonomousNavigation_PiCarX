@@ -50,7 +50,7 @@ python -m simulation.test_movement
 python -m simulation.test_autonomy
 ```
 
-Expected: the previous 40 tests and 37 additional unittest methods pass.
+Expected: the previous 40 tests and 38 additional unittest methods pass.
 They were rerun in this development environment (Python 3.12.16, Linux); the
 new tests are not yet verified on Windows Python 3.14 or Pi Python 3.13.
 No third-party dependencies for this step. The tests use synthetic/mocked

@@ -26,7 +26,7 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 - [x] Optional local vision model interfaces for open-vocabulary detection, image matching and scene captions (runtime validation pending)
 - [x] Guided semantic/topological map, optional keyframe matching, relative-yaw and graph planner prototypes
 - [x] Offline end-to-end simulator with latched safety stop and simulated arrival verification
-- [x] 37 new offline tests passed; 77 total with legacy tests (Linux Python 3.12)
+- [x] 38 new offline tests passed; 78 total with legacy tests (Linux Python 3.12)
 - [ ] Target-environment dependency verification and real model/audio/image tests — **next manual phase**
 - [ ] Live sensor timing, motor integration and physical safety-stop validation
 - [ ] MPU6050 IMU integration (module received; headers need soldering)
@@ -103,7 +103,7 @@ python -m simulation.demo_autonomy
 
 Reported local results: 12 distance + 10 freshness + 12 speed cases passed; the scripted approach produced motor settings 20, 20, 20, 10, 10, 0 at distances 100, 70, 45, 35, 24, 18 cm. Six movement integration cases also passed. The recorded ultrasonic replay slowed at 23.30 and 22.76 cm and stopped at 15.82 cm. The replay uses real recorded distances but synthetic reading ages and a simulated motor, not live timing or physical motor output. These are not braking tests. The 20/40 cm thresholds, 2–350 cm accepted range, 0.5 s reading age cutoff and speed settings 20/10 are provisional. The timestamped adapter and stationary monitor passed syntax checks on Windows; both still require live Pi verification. A live movement loop, reliable independent motor cutoff, and physical stopping performance remain unverified.
 
-The new offline suite ran 37 additional tests on Linux Python 3.12.16.
+The new offline suite ran 38 additional tests on Linux Python 3.12.16.
 Optional audio, vision and IMU adapters need separate dependency installation and
 hardware/model validation. Do not install all optional dependencies blindly.
 Apartment images, recordings and local maps stay in `local_data/`; downloaded

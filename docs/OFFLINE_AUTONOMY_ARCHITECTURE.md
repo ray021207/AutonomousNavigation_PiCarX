@@ -68,10 +68,10 @@ localization components are not safety-certified.
 
 - Local execution environment: Linux Python 3.12.16; not the user's Windows
   Python 3.14.3 or Raspberry Pi Python 3.13.
-- 37 new standard-library unittest methods passed (including injected fake
+- 38 new standard-library unittest methods passed (including injected fake
   speech process, fake image matcher, fake I2C, synthetic gyro readings,
   persistence, route handling and arrival logic).
-- Original 34 safety and 6 movement tests rerun successfully; 77 total
+- Original 34 safety and 6 movement tests rerun successfully; 78 total
   passing test cases/methods. Original obstacle scenario and recorded sonar
   replay also ran separately.
 - Integrated simulator: 74.88 cm -> 20; 23.30 cm -> 10; 15.82 cm -> 0 and
