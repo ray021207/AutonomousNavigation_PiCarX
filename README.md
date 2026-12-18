@@ -19,7 +19,9 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 - [x] Speaker and USB microphone tests; improved speech playback using FFmpeg
 - [x] Basic forward/reverse/stop and steering tests
 - [x] Straight-line motion measurement (three trials, approximately 27 cm in 1 s at motor setting 20)
-- [ ] Obstacle detection and automatic motor stopping — **next step**
+- [x] Offline forward safety decision logic: 34 passing unit cases and obstacle-approach simulation
+- [ ] Reusable movement controller with simulated actuator — **next step**
+- [ ] Live sensor timing, motor integration and physical safety-stop validation
 - [ ] MPU6050 IMU integration (module received; headers need soldering)
 - [ ] Closed-loop turning and navigation
 - [ ] Real-time vision, speech recognition, semantic mapping and goal-directed navigation
@@ -57,8 +59,23 @@ A deterministic safety controller should gate all movement commands; an AI agent
 - [docs/HARDWARE_AND_TEST_LOG.md](docs/HARDWARE_AND_TEST_LOG.md) — assembly, wiring, calibration and test evidence.
 - [docs/AUDIO_PIPELINE.md](docs/AUDIO_PIPELINE.md) — commands and audio settings.
 - [tests/](tests/) — small Python hardware tests reconstructed from the working session.
+- [src/safety/controller.py](src/safety/controller.py) — provisional distance/freshness checks and forward speed gating.
+- [simulation/](simulation/) — hardware-free unit cases and scripted obstacle approach.
 
-## Running the tests
+## Offline development and tests
+
+Developed from a Windows PowerShell virtual environment with Python 3.14.3; keep code compatible with the Pi's Python 3.13. No third-party packages are needed for this prototype. From the repository root:
+
+```bash
+python -m simulation.test_safety
+python -m simulation.test_reading_age
+python -m simulation.test_safe_speed
+python -m simulation.obstacle_scenario
+```
+
+Reported local results: 12 distance + 10 freshness + 12 speed cases passed; the scripted approach produced motor settings 20, 20, 20, 10, 10, 0 at distances 100, 70, 45, 35, 24, 18 cm. The controller computes permitted speed only, with no physical motor output. These are not braking tests. The 20/40 cm thresholds, 2–350 cm accepted range, 0.5 s reading age cutoff and speed settings 20/10 are provisional. Real timestamps and reliable actuator stopping remain to be integrated.
+
+## Running the hardware tests
 
 The original SunFounder libraries were installed on the Pi during the session. See the official [PiCar-X documentation](https://docs.sunfounder.com/projects/picar-x-v20/en/latest/) and [source repository](https://github.com/sunfounder/picar-x) for the installation process appropriate to the board and OS. The precise installation commands and upstream commit hashes have not yet been recorded.
 
