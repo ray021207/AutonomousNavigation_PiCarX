@@ -1,8 +1,8 @@
 # Project context — AutonomousNavigation_PiCarX
 
 **Last checkpoint: December 17, 2026 (Arizona time)**  
-**Current phase:** Offline autonomy foundation reviewed locally, with dynamic intent, optional speech/vision interfaces, guided semantic mapping, relative yaw, graph planning and simulated integrated state machine. 78 passing offline test cases; hardware integration pending.  
-**Immediate next task:** Resume manually at Step 5 in docs/LEARNING_WALKTHROUGH.md; use the separate offline-autonomy-foundation review branch/worktree to preserve local changes. Do not power on or deploy to the Pi until hardware integration is reviewed.
+**Current phase:** Offline autonomy foundation integrated on main; Windows regression and simulated local obstacle replanning verified. Live models, map generation, car-compatible trajectories and hardware integration pending. 78 regression cases plus 7 local-grid tests, 6,366 generated traversal checks and 100 A* path comparisons passed on Windows.  
+**Immediate next task:** Step 9 in docs/LEARNING_WALKTHROUGH.md: inspect installed Python versions, then verify optional microphone capture and local speech transcription. Keep one Windows project folder and its existing virtual environment. Do not deploy to the Pi until hardware integration is reviewed.
 
 ## 1. User goal and learning approach
 
@@ -145,3 +145,13 @@ sensory reads, steering/pose estimation, cliff and obstacle coverage, and
 physical braking; no autonomous exploration or hardware-driving fallback.
 Private recordings, apartment images/maps and weights must stay local and
 not be published. No model weights installed or uploaded.
+
+## 8. Windows integration and local obstacle replanning — December 17, 2026
+
+- The user rejected the separate-worktree workflow; keep a single Windows clone and virtual environment. An untracked local voice module was stashed with `git stash push -u -m "Backup local voice module"`. Fast-forwarded main to the autonomy foundation (fd7f642); comparison showed only the added docstring and trailing newline. Stash retained as backup, not popped or deleted. Pushed the integrated main with local replan commit d0d3741, verified remotely.
+- Step 5: "find my black bottle" parsed dynamically, beep false. "where is my white bottle?" returned None: current grammar supports three command forms only, not location questions. Future interpretation should distinguish a request for location from permission to move.
+- Steps 7–8: All 38 new and 40 original test cases passed on Windows Python 3.14.3. Integrated simulation stopped at 15.82 cm, slowed at 23.30 cm and resumed only with synthetic clearance; synthetic viewpoint/arrival confirmation produced simulated beep. No hardware actuation.
+- Step 8A: `src/navigation/local_grid.py` accepts arbitrary rectangular free/occupied/unknown grids. Square cell clearance treats unknown and out-of-bounds as nontraversable. `src/navigation/local_planner.py` uses A* with Manhattan heuristic and four-connected unit-cost motion. Returns None when no traversable grid path. It does not compute car-feasible trajectories or drive hardware.
+- `simulation/test_local_grid.py`: seven baseline tests passed. A modified test grid initially caused the expected free-cell assertion to fail correctly; updated fixture expectation. `test_dynamic_grid.py`: 6,366 checks across 30 reproducible generated maps, independent distance-to-obstacle/boundary oracle. `test_local_planner.py`: 100 generated map comparisons against BFS, 34 reachable / 66 unreachable. `demo_local_replan.py`: user-selected 10x12 map, current path index 1 at (3,4), obstacle (3,1), clearance 1, destination (5,1); alternative path (3,4),(3,3),(4,3),(5,3),(5,2),(5,1). Starting on an obstacle and an overly large clearance correctly rejected routes. Coordinate input with missing space crashed in the simulation UI; add input validation later.
+- Local replanning is an independent simulation subsystem, not yet connected to the autonomous session. Real local occupancy generation, metric scale/pose, obstacle sensing including sides and rear, robot dimensions, steering feasibility, trajectory execution, continuous safety/independent cutoff and dynamic obstacle handling remain pending. No automatic resume or physical detour is implemented.
+- Step 9 next: verify speech with actual laptop microphone, preserving the existing Windows Python venv unless compatibility requires a separate one.

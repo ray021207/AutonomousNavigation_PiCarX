@@ -66,8 +66,8 @@ localization components are not safety-certified.
 
 ## Validation evidence (December 17, 2026)
 
-- Local execution environment: Linux Python 3.12.16; not the user's Windows
-  Python 3.14.3 or Raspberry Pi Python 3.13.
+- Local execution environment: Linux Python 3.12.16; and user's Windows
+  Python 3.14.3. Not yet tested on Raspberry Pi Python 3.13.
 - 38 new standard-library unittest methods passed (including injected fake
   speech process, fake image matcher, fake I2C, synthetic gyro readings,
   persistence, route handling and arrival logic).
@@ -83,5 +83,9 @@ localization components are not safety-certified.
   implemented but not runtime-verified against real packages/devices.
 - No new hardware connections, robot deployments, recordings, images,
   location data, or model weights added to the public repo.
+
+## Additional phase 5A — local obstacle replanning
+
+Committed and verified on main (d0d3741): arbitrary rectangular occupancy grid, clearance-aware four-connected A*, and independent dynamic search tests. The local planner uses an externally provided grid, current position, destination and clearance; it does not ingest live sensor data or actuate motors. Seven baseline tests, 6,366 traversal checks across 30 generated maps, and 100 A* shortest-path comparisons against BFS passed on Windows (34 reachable, 66 unreachable). The interactive simulation found a detour from the current position after an obstacle appeared and rejected unreachable or blocked start/goal situations. Coordinate syntax requires a space; malformed inputs can raise errors in the demo. A real detour requires validated live map construction, vehicle geometry, curvature-constrained motion, localization, continuous obstacle monitoring and independent cutoff; this is not integrated with the live navigation session.
 
 Use LEARNING_WALKTHROUGH.md to reproduce the tests and proceed one step at a time.

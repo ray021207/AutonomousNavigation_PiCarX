@@ -2,7 +2,7 @@
 
 December 17, 2026 checkpoint. This continues the numbered steps in the chat.
 The intent parser is the user's previously saved version. The remaining modules
-are prepared in the review branch, not installed on the robot. Do one step at a
+are now integrated on main in the user's single original folder, not installed on the robot. Do one step at a
 time and report the observed result before advancing.
 
 ## Step 5 — Verify an arbitrary destination (manual)
@@ -22,23 +22,9 @@ more flexible interpreter must preserve this structured goal contract.
 
 ## Step 6 — Get the independently developed code safely (manual)
 
-The original local clone may have an uncommitted intent_parser.py. Do not reset
-or overwrite it. Fetch the review branch, then use a separate Git worktree:
+Completed in the existing Windows clone, with one folder and one virtual environment. The user preferred not to create a separate worktree. The local untracked voice file was backed up using git stash -u, then the foundation was integrated using git fetch origin and git merge --ff-only origin/offline-autonomy-foundation. Comparison showed only a docstring and trailing newline difference. The stash remains as a backup. The integrated main and obstacle planner have now been pushed. Do not repeat the branch/stash steps on the current checkout.
 
-```powershell
-cd D:\PROJECTS\AutonomousNavigation_PiCarX
-git status --short
-git fetch origin
-git worktree add --detach ..\AutonomousNavigation_PiCarX_review origin/offline-autonomy-foundation
-cd ..\AutonomousNavigation_PiCarX_review
-python --version
-```
-
-Run the commands individually. This does not alter your original tracked or
-untracked files. The active virtual environment from the original clone can
-run the new workspace. If the review directory already exists, stop and ask
-before recreating it; do not delete the directory. Detached HEAD here is
-intentional for read-only review. Create a working branch before making edits.
+For later updates, check git status and pull the main branch after local changes are committed.
 
 ## Step 7 — Run the offline regression suite
 
@@ -52,7 +38,7 @@ python -m simulation.test_autonomy
 
 Expected: the previous 40 tests and 38 additional unittest methods pass.
 They were rerun in this development environment (Python 3.12.16, Linux); the
-new tests are not yet verified on Windows Python 3.14 or Pi Python 3.13.
+same 78 tests also passed in the user's Windows Python 3.14.3 environment. Pi Python 3.13 is still unverified.
 No third-party dependencies for this step. The tests use synthetic/mocked
 inputs except the separate recorded ultrasonic replay.
 
@@ -69,6 +55,19 @@ stops at 15.82 cm, stays blocked until an explicit resume, simulates viewpoint
 verification, then only prints an arrival beep after independent confirmation.
 The graph, position feedback, motor and beep are simulated. There is no physics
 model, real servo output, camera inference or real arrival detection.
+
+## Step 8A — Dynamic local obstacle replanning (completed on Windows)
+
+The user added free/occupied/unknown grid handling, square clearance checks and A* on a four-connected equal-cost grid. Unlike global graph replanning, the local grid planner can compute an alternate discrete path from the current cell through newly updated occupancy data. Run:
+
+```powershell
+python -m simulation.test_local_grid
+python -m simulation.test_dynamic_grid
+python -m simulation.test_local_planner
+python -m simulation.demo_local_replan
+```
+
+Observed: all 7 baseline tests, 6,366 generated traversal checks across 30 maps, and 100 A* comparisons with BFS (34 reachable, 66 unreachable) passed. The interactive demo produced a detour around an obstacle on the user's chosen 10x12 map. It rejected occupied current positions and excessive clearance. Coordinate prompts require row and column separated by a space; malformed input may currently raise ValueError. The grid and current index are synthetic, not sensor-generated. No physical trajectory or actuation; A* grid corners cannot be assumed feasible for car steering. Do not deploy this as a motor controller. Live map construction, metric scale, safety margins and curvature-compatible trajectory planning remain pending.
 
 ## Step 9 — Record and transcribe real audio (pending live verification)
 
