@@ -1,8 +1,8 @@
 # Project context — AutonomousNavigation_PiCarX
 
 **Last checkpoint: December 17, 2026 (Arizona time)**  
-**Current phase:** Movement and control prototype completed offline, with stationary sensor adapter prepared. 40 passing simulation cases; live integration pending.  
-**Immediate next task:** Start offline speech recognition and semantic destination interpretation on Windows. Do not power on or deploy to the Pi until hardware integration is reviewed.
+**Current phase:** Offline autonomy foundation reviewed locally, with dynamic intent, optional speech/vision interfaces, guided semantic mapping, relative yaw, graph planning and simulated integrated state machine. 77 passing offline test cases; hardware integration pending.  
+**Immediate next task:** Resume manually at Step 5 in docs/LEARNING_WALKTHROUGH.md; use the separate offline-autonomy-foundation review branch/worktree to preserve local changes. Do not power on or deploy to the Pi until hardware integration is reviewed.
 
 ## 1. User goal and learning approach
 
@@ -101,3 +101,47 @@ Pi, active cooler and Robot HAT mounted on standoffs; motors, sensors, camera an
 - No current project files retrieved directly from the Raspberry Pi; no recordings, apartment photos, network addresses or passwords should be committed to the public repo.
 - Update this file after major milestones and preserve factual test evidence vs hypotheses.
 
+
+## 7. Independent offline foundation — December 17, 2026
+
+The user confirmed the final objective is open-vocabulary vision-based semantic
+autonomous navigation (any observable household object or area, including
+open-plan spaces). Do not hardcode room/object destination names. The parser's
+limited grammar is a temporary baseline, not full natural-language understanding.
+The user's local intent_parser.py version was reproduced on a separate branch;
+their Windows clone was left untouched. A typed kitchen command passed on
+the user's laptop. Additional tests ran here on Linux Python 3.12.16 only.
+
+- Review branch: offline-autonomy-foundation, based on the existing main safety
+  and movement milestone. Review before merging.
+- Phase 1: src/voice/intent_parser.py extracts arbitrary text; speech.py validates
+  PCM WAV, optionally records and invokes an installed local whisper.cpp binary.
+  No speech model or microphone was tested here.
+- Phase 2: src/perception/vision.py offers optional local CLIP similarity,
+  OWLv2 bounding-box detection and BLIP captioning; src/hardware/capture_image.py
+  wraps a stationary rpicam-still command. No real model or new camera inference.
+- Phase 3: src/mapping/ implements a versioned JSON guide graph with arbitrary,
+  possibly overlapping labels, relative image paths, confirmed directed edges,
+  and image-query candidate ranking. Guided map is not a metric occupancy map;
+  automatic region/room inference and map building are unfinished.
+- Phase 4: src/localization/yaw.py estimates relative yaw from timestamps with
+  gyro bias; hardware/mpu6050.py provides optional I2C read/configuration, tested
+  only with a fake bus conversion; place_recognition.py offers optional ORB
+  keyframe ranking (unverified on real images). No full SLAM or camera/IMU fusion.
+- Phase 5: src/navigation/ plans shortest directed route, rejects invalid,
+  unknown, ambiguous or unreachable goals, and rehearses a latched safety stop
+  and explicit arrival confirmation. No live motor control or trajectory follower.
+- Phase 6: simulation/demo_autonomy.py ran synthetic route progression with
+  earlier real distance samples, synthetic ages/position feedback and simulated
+  motor/beep. 37 new unittest methods passed and original 40 passed again.
+  77 total; optional dependency/model compatibility, latency and physical
+  performance are not proven.
+
+The learning record is docs/LEARNING_WALKTHROUGH.md (Steps 5–16 with commands,
+expected results and stop points) and docs/OFFLINE_AUTONOMY_ARCHITECTURE.md
+(phases, data flow, limitations and validation). Keep manual verification
+incremental. Before any hardware movement, review the cutoff/watchdog, bounded
+sensory reads, steering/pose estimation, cliff and obstacle coverage, and
+physical braking; no autonomous exploration or hardware-driving fallback.
+Private recordings, apartment images/maps and weights must stay local and
+not be published. No model weights installed or uploaded.
