@@ -69,44 +69,29 @@ python -m simulation.demo_local_replan
 
 Observed: all 7 baseline tests, 6,366 generated traversal checks across 30 maps, and 100 A* comparisons with BFS (34 reachable, 66 unreachable) passed. The interactive demo produced a detour around an obstacle on the user's chosen 10x12 map. It rejected occupied current positions and excessive clearance. Coordinate prompts require row and column separated by a space; malformed input may currently raise ValueError. The grid and current index are synthetic, not sensor-generated. No physical trajectory or actuation; A* grid corners cannot be assumed feasible for car steering. Do not deploy this as a motor controller. Live map construction, metric scale, safety margins and curvature-compatible trajectory planning remain pending.
 
-## Step 9 — Record and transcribe real audio (pending live verification)
+## Step 9 — Record and transcribe real audio (completed on Windows)
 
-First inspect your installed Python versions in Windows: `py -0p`.
-We have not selected or installed compatible wheels for Python 3.14. If the
-optional packages are unavailable in it, use a separate compatible Python
-environment after reviewing the official package instructions; do not alter
-the working 3.14 venv blindly. No need to install all optional dependencies.
-For microphone capture in a verified compatible environment:
+The user installed uv-managed Python 3.13.15 and recreated the empty project .venv to match Pi Python 3.13's major/minor version. All 38 autonomy tests passed. Installed sounddevice 0.5.6 and its dependencies, selected Realtek laptop microphone device 1. The user confirmed the five-second recording was audible and accurate. On a machine where device indexing differs, enumerate devices first with python -m sounddevice.
 
 ```powershell
-python -m pip install sounddevice
-mkdir local_data
-python -m src.voice.speech record local_data\command.wav --seconds 5
+python -m src.voice.speech record local_data\command.wav --seconds 5 --device 1
+Invoke-Item .\local_data\command.wav
 ```
 
-Speak one clear command after starting recording. Review the WAV locally.
-If the default microphone is wrong, enumerate using
-`python -m sounddevice` and specify `--device INDEX`. If recording is too quiet,
-test the previously established audio enhancement pipeline; it is not silently
-applied by the recorder. With a separately installed whisper.cpp binary and
-local model file (see upstream documentation), run:
+Installed the official v1.8.3 CPU Windows x64 whisper.cpp ZIP from:
+https://github.com/ggml-org/whisper.cpp/releases/tag/v1.8.3 . Verified SHA256 D824B1E37599F882B396E73F1EE0BFD5D0529F700314C48311DCBD00B803321D before extraction. Downloaded ggml-base.en.bin from https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base.en.bin (148 MB). Both artifacts stay local. Actual local inference produced "Find my white bottle." and a matching structured goal. The new single-command listener prompts for permission to record, uses a temporary WAV, and never drives motors:
 
 ```powershell
-python -m src.voice.speech transcribe local_data\command.wav --executable "C:\path\to\whisper-cli.exe" --model "C:\path\to\ggml-base.en.bin"
+python -m src.voice.listener --executable ".\local_data\whisper\Release\whisper-cli.exe" --model ".\models\ggml-base.en.bin" --seconds 5 --device 1
 ```
 
-Replace the example paths with files that actually exist. This is opt-in local
-transcription. The parser prints the candidate goal, not a command to motors.
-Check transcription accuracy on your own voice, including with background
-noise. Neither the executable nor model was installed/tested in this work.
-See https://github.com/ggml-org/whisper.cpp for installation and model options.
+Observed verified transcript "Go to the lamp and beep." → action go to, destination lamp, beep true; no movement dispatched. This is manual, opt-in capture, not wake-word or continuous speech recognition. More varied speech, noise, uncertainty/ambiguity, Pi inference latency and question-shaped intent parsing still need validation.
 
 ## Step 10 — Recognize an arbitrary object or area from an image
 
 Use a privately stored image from the apartment; do not commit images. This
 can first be done on the laptop; later capture Pi camera frames while stationary.
-Select and install compatible torch, transformers and Pillow only after
-reviewing the environment. Download an appropriate model to a local directory
+Select one model candidate first; do not download all three. Select and install compatible torch, transformers and Pillow only after reviewing the environment. Download an appropriate model to a local directory
 (e.g. CLIP from openai/clip-vit-base-patch32, BLIP captioning from
 Salesforce/blip-image-captioning-base, open-vocabulary OWLv2 from
 google/owlv2-base-patch16-ensemble). The model directories and weights are not

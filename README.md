@@ -22,13 +22,14 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 - [x] Offline forward safety decision logic: 34 passing unit cases and obstacle-approach simulation
 - [x] Reusable movement controller with simulated actuator: 6 passing integration cases (40 passing cases total)
 - [x] Replay of recorded ultrasonic measurements and stationary sensor-monitor code (syntax checked)
-- [x] Dynamic destination parser, WAV validation and local speech adapter prototype (real transcription pending)
+- [x] Real laptop microphone recording, local Whisper Base English transcription and single-command spoken destination interpretation verified on Windows
 - [x] Optional local vision model interfaces for open-vocabulary detection, image matching and scene captions (runtime validation pending)
 - [x] Guided semantic/topological map, optional keyframe matching, relative-yaw and graph planner prototypes
 - [x] Offline end-to-end simulator with latched safety stop and simulated arrival verification
 - [x] 38 new offline tests passed; 78 total with legacy tests (Linux Python 3.12 and Windows Python 3.14)
 - [x] Local occupancy grid and A* detour planning: 7 baseline tests, 6,366 traversal checks across 30 generated maps and 100 route comparisons against BFS; interactive replanning verified on Windows
-- [ ] Target-environment dependency verification and real model/audio/image tests — **next manual phase**
+- [ ] Real vision model inference and image experiments on Windows — **next manual phase**
+- [ ] Raspberry Pi speech model performance and remaining dependency verification
 - [ ] Live sensor timing, motor integration and physical safety-stop validation
 - [ ] MPU6050 IMU integration (module received; headers need soldering)
 - [ ] Closed-loop turning and navigation
@@ -63,7 +64,7 @@ A deterministic safety controller should gate all movement commands; an AI agent
 
 ## Offline autonomy foundation — integrated on main
 
-The former review branch was fast-forwarded into main in the original Windows clone. The local voice code was backed up and compared before integration. Use one project folder and one virtual environment. Start at [Step 9 in the learning walkthrough](docs/LEARNING_WALKTHROUGH.md).
+The former review branch was fast-forwarded into main in the original Windows clone. The local voice code was backed up and compared before integration. Use one project folder and one virtual environment. Start at [Step 10 in the learning walkthrough](docs/LEARNING_WALKTHROUGH.md).
 See [architecture and phase log](docs/OFFLINE_AUTONOMY_ARCHITECTURE.md) for
 the distinction between tested logic, untested optional adapters and deferred
 physical integration. No live autonomous motor controller or full SLAM system
@@ -78,7 +79,7 @@ has been implemented.
 - [src/safety/controller.py](src/safety/controller.py) — provisional distance/freshness checks and forward speed gating.
 - [src/movement/controller.py](src/movement/controller.py) — motor interface integration with forward safety gating.
 - [src/hardware/](src/hardware/) — timestamped ultrasonic adapter and stationary monitoring script; pending Pi verification.
-- [src/voice/](src/voice/) — arbitrary destination parsing, optional microphone/Whisper CLI adapter.
+- [src/voice/](src/voice/) — arbitrary destination parsing, microphone/Whisper CLI adapter, and opt-in single-command listener.
 - [src/perception/](src/perception/) — optional CLIP, OWLv2 and BLIP experiments.
 - [src/mapping/](src/mapping/) — guided persistent topological/semantic map and visual candidate ranking.
 - [src/localization/](src/localization/) — relative gyro yaw and optional visual keyframe ranking.
@@ -106,7 +107,7 @@ python -m simulation.demo_local_replan
 
 Reported local results: 12 distance + 10 freshness + 12 speed cases passed; the scripted approach produced motor settings 20, 20, 20, 10, 10, 0 at distances 100, 70, 45, 35, 24, 18 cm. Six movement integration cases also passed. The recorded ultrasonic replay slowed at 23.30 and 22.76 cm and stopped at 15.82 cm. The replay uses real recorded distances but synthetic reading ages and a simulated motor, not live timing or physical motor output. These are not braking tests. The 20/40 cm thresholds, 2–350 cm accepted range, 0.5 s reading age cutoff and speed settings 20/10 are provisional. The timestamped adapter and stationary monitor passed syntax checks on Windows; both still require live Pi verification. A live movement loop, reliable independent motor cutoff, and physical stopping performance remain unverified.
 
-The new offline suite ran 38 additional tests on Linux Python 3.12.16 and Windows Python 3.14.3. The local-grid tests and A* comparison suite also passed on Windows.
+The new offline suite ran 38 additional tests on Linux Python 3.12.16 and Windows Python 3.14.3. The local-grid tests and A* comparison suite also passed on Windows. The Windows venv was then moved to Python 3.13.15; the 38 autonomy tests passed again. Live microphone recording and Whisper inference succeeded on Windows; Pi speech performance is still pending.
 Optional audio, vision and IMU adapters need separate dependency installation and
 hardware/model validation. Do not install all optional dependencies blindly.
 Apartment images, recordings and local maps stay in `local_data/`; downloaded

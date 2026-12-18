@@ -35,7 +35,7 @@ verified arrival -> simulated beep; physical Music API not connected
 
 | Phase | Files | Implemented and verified | Pending |
 |---|---|---|---|
-| 1 Speech & intent | src/voice/ | Dynamic parser, WAV checks, local transcription/recording adapters; mocked CLI test | Actual microphone, Whisper model/binary, accuracy, flexible language, cancellation interface |
+| 1 Speech & intent | src/voice/ | Dynamic parser, WAV checks, local transcription/recording adapters; mocked CLI test | Windows microphone and Whisper verified; Pi performance, wider accuracy, flexible language, cancellation interface |
 | 2 Visual perception | src/perception/vision.py, src/hardware/capture_image.py | Local CLIP, OWLv2, BLIP interfaces; query validation; stationary camera capture wrapper syntax checked | Real model installation and inference, performance/compatibility and scene interpretation |
 | 3 Semantic/topological map | src/mapping/ | JSON map, multiple arbitrary labels per viewpoint, confirmed directed edges, visual search candidate ranking with fake scores | Guided mapping with actual frames, automatic region inference, metric geometry/SLAM |
 | 4 Localization & IMU | src/localization/, src/hardware/mpu6050.py | Relative-yaw integration and failure checks tested; MPU conversion with mock bus; optional ORB keyframe experiment written | Soldering, I2C and axis validation, images, loop closure, scale, sensor fusion, closed-loop turning |
@@ -78,14 +78,16 @@ localization components are not safety-certified.
   BLOCKED; explicit synthetic clearance/resume; simulated viewpoint
   confirmations and arrival beep. No actual motor or beep.
 - Python syntax compilation passed for src/ and simulation/.
-- Optional packages/models not present in the execution environment
-  (torch, transformers, OpenCV, sounddevice, smbus2); their adapters are
-  implemented but not runtime-verified against real packages/devices.
+- Optional packages/models not present in the earlier Linux development environment. Windows sounddevice and Whisper are now installed and verified with real speech. Vision, OpenCV and smbus2 still await real runtime verification.
 - No new hardware connections, robot deployments, recordings, images,
   location data, or model weights added to the public repo.
 
 ## Additional phase 5A — local obstacle replanning
 
 Committed and verified on main (d0d3741): arbitrary rectangular occupancy grid, clearance-aware four-connected A*, and independent dynamic search tests. The local planner uses an externally provided grid, current position, destination and clearance; it does not ingest live sensor data or actuate motors. Seven baseline tests, 6,366 traversal checks across 30 generated maps, and 100 A* shortest-path comparisons against BFS passed on Windows (34 reachable, 66 unreachable). The interactive simulation found a detour from the current position after an obstacle appeared and rejected unreachable or blocked start/goal situations. Coordinate syntax requires a space; malformed inputs can raise errors in the demo. A real detour requires validated live map construction, vehicle geometry, curvature-constrained motion, localization, continuous obstacle monitoring and independent cutoff; this is not integrated with the live navigation session.
+
+## Live speech milestone
+
+Windows Python 3.13.15 virtual environment (38 autonomy tests rerun), sounddevice 0.5.6, CPU Windows whisper.cpp v1.8.3 and Base English model. Two real spoken requests transcribed correctly and mapped to dynamic goals, including a requested beep. The opt-in listener uses temporary local audio and no physical movement. No Pi speech inference, always-on listening or broader language interpretation yet. The user prefers one speech model and one vision experiment initially, benchmarking before adding more.
 
 Use LEARNING_WALKTHROUGH.md to reproduce the tests and proceed one step at a time.

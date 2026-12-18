@@ -1,8 +1,8 @@
 # Project context — AutonomousNavigation_PiCarX
 
 **Last checkpoint: December 17, 2026 (Arizona time)**  
-**Current phase:** Offline autonomy foundation integrated on main; Windows regression and simulated local obstacle replanning verified. Live models, map generation, car-compatible trajectories and hardware integration pending. 78 regression cases plus 7 local-grid tests, 6,366 generated traversal checks and 100 A* path comparisons passed on Windows.  
-**Immediate next task:** Step 9 in docs/LEARNING_WALKTHROUGH.md: inspect installed Python versions, then verify optional microphone capture and local speech transcription. Keep one Windows project folder and its existing virtual environment. Do not deploy to the Pi until hardware integration is reviewed.
+**Current phase:** Offline autonomy and local obstacle planning verified on Windows; real laptop voice recording, local Whisper inference and dynamic spoken destination feedback verified with Python 3.13.15. Vision model experiments, live sensor integration and physical autonomous navigation pending.  
+**Immediate next task:** Step 10 in docs/LEARNING_WALKTHROUGH.md: evaluate one open-vocabulary vision model on private images on Windows. Keep one project folder/venv; do not install all model candidates or deploy to the Pi until reviewed.
 
 ## 1. User goal and learning approach
 
@@ -155,3 +155,13 @@ not be published. No model weights installed or uploaded.
 - `simulation/test_local_grid.py`: seven baseline tests passed. A modified test grid initially caused the expected free-cell assertion to fail correctly; updated fixture expectation. `test_dynamic_grid.py`: 6,366 checks across 30 reproducible generated maps, independent distance-to-obstacle/boundary oracle. `test_local_planner.py`: 100 generated map comparisons against BFS, 34 reachable / 66 unreachable. `demo_local_replan.py`: user-selected 10x12 map, current path index 1 at (3,4), obstacle (3,1), clearance 1, destination (5,1); alternative path (3,4),(3,3),(4,3),(5,3),(5,2),(5,1). Starting on an obstacle and an overly large clearance correctly rejected routes. Coordinate input with missing space crashed in the simulation UI; add input validation later.
 - Local replanning is an independent simulation subsystem, not yet connected to the autonomous session. Real local occupancy generation, metric scale/pose, obstacle sensing including sides and rear, robot dimensions, steering feasibility, trajectory execution, continuous safety/independent cutoff and dynamic obstacle handling remain pending. No automatic resume or physical detour is implemented.
 - Step 9 next: verify speech with actual laptop microphone, preserving the existing Windows Python venv unless compatibility requires a separate one.
+
+## 9. Live Windows speech recognition — December 17, 2026
+
+- Single project venv recreated using uv managed Python 3.13.15 (Pi system Python was 3.13.5). No project dependencies existed before recreation; 38 autonomy tests passed again on Windows 3.13.15. Python 3.14 and 3.12 remain installed separately.
+- sounddevice 0.5.6, cffi 2.1.1 and pycparser 3.12 installed successfully; default laptop Realtek microphone device 1, not the Pi's USB mic.
+- Recorded five-second mono 16 kHz 16-bit PCM WAV, listened to recording and confirmed quality. Private file under local_data/ (gitignored).
+- Downloaded official CPU Windows x64 whisper.cpp v1.8.3 ZIP to local_data/ and verified SHA-256 before extraction; CLI help ran successfully. Downloaded whisper Base English GGML weights (148 MB) into models/ (gitignored). User reported completing model download/check; exact hash output not pasted.
+- Real transcript "Find my white bottle." matched the spoken request, yielding find/my white bottle/beep false. Added src/voice/listener.py: explicit Enter to record, temporary WAV automatically cleaned up, local transcription and structured goal only. Real command "Go to the lamp and beep." returned go to/lamp/beep true. No movement dispatched. Commit c131a39 verified on main.
+- Keep only necessary AI models: one local speech model and evaluate one lightweight vision candidate first. Existing CLIP, OWLv2 and BLIP interfaces are alternatives, not required simultaneous installations. No vision model yet installed; no Pi speech benchmarking or always-listening/wake-word implementation. Current 3-form parser rejects questions such as "where is ..."; clarify location queries versus authorization to move before expanding grammar.
+- Next: real visual inference on private laptop images, then guided mapping/localization experiments. All vision runtime, Pi resource/latency measurements, local map generation, SLAM, real detour and motor safety integration remain pending.
