@@ -12,3 +12,7 @@ __pycache__/
 *.mp4
 *.log
 .lgd-nfy*
+
+# Private apartment observations and downloaded model weights
+local_data/
+models/

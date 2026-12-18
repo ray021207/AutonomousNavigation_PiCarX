@@ -1,0 +1,12 @@
+# Install only in a verified compatible environment as needed.
+# Core graph, parser, localization and tests use only Python standard library.
+# Optional microphone:
+sounddevice
+# Optional local model experiments:
+torch
+transformers
+Pillow
+# Optional MPU6050 bench monitor:
+smbus2
+# Optional visual keyframe matching:
+opencv-python
