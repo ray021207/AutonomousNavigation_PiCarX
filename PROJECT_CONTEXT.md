@@ -1,8 +1,8 @@
 # Project context — AutonomousNavigation_PiCarX
 
 **Last checkpoint: December 17, 2026 (Arizona time)**  
-**Current phase:** Movement and control; basic hardware and movement tests completed.  
-**Immediate next task:** Implement and validate stationary obstacle-safety logic, then test bounded low-speed stopping.
+**Current phase:** Movement and control; offline safety decision prototype completed and pushed.  
+**Immediate next task:** Develop a reusable movement controller against a simulated actuator. Do not power on or deploy to the Pi until hardware integration is reviewed.
 
 ## 1. User goal and learning approach
 
@@ -29,6 +29,8 @@ The objective is learning end-to-end hardware/software integration, embedded sys
 On the Pi: ~/picar-x is the manufacturer's local clone. The installed robot_hat library was located at /usr/local/lib/python3.13/dist-packages/robot_hat/music.py. Official PiCar-X examples are in example/ (singular). Calibration helper, Picarx API and Music API successfully executed on this system. Exact upstream version/installation procedure not captured.
 
 The project repository is https://github.com/ray021207/AutonomousNavigation_PiCarX. This is separate from the manufacturer's clone. Test scripts were manually created in ~/picar-x; repository copies are reconstructed from the conversation rather than retrieved directly from the device. The Pi's filesystem has not been changed by the documentation update.
+
+Windows development: cloned the project at `D:\\PROJECTS\\AutonomousNavigation_PiCarX`, Python 3.14.3, `.venv` created and activated successfully. Pi Python is 3.13; keep reusable modules compatible. The Pi is not connected during offline development. User staged, committed (`711b503`) and reported pushing the safety controller; five files verified remotely on main.
 
 Previously tested API calls:
 - from picarx import Picarx; px = Picarx()
@@ -64,9 +66,17 @@ Pi, active cooler and Robot HAT mounted on standoffs; motors, sensors, camera an
 - Left turn: -25 degrees, speed 20, 2.2 s estimated approximately 105 degrees by image comparison; precise heading not established. Earlier photo orientation and duration interpretations were ambiguous and corrected by user. No final left-turn duration adopted.
 - Precise turns postponed until IMU integration; do not keep repeating manual timer calibration.
 
+### Offline safety prototype (December 17, 2026)
+- `src/safety/controller.py`: `evaluate_distance(distance)` rejects missing, nonnumeric, nonfinite and out-of-range values, then returns STOP (<=20 cm), SLOW (<=40 cm), or CLEAR. Provisional accepted range 2–350 cm.
+- `evaluate_reading(distance, age_seconds)` rejects invalid, negative or >=0.5 s age before evaluating distance. No actual timestamp acquisition yet.
+- `safe_forward_speed(requested_speed, distance, age_seconds)` returns 0 for invalid/nonpositive requests or unsafe readings. It caps forward motor settings at 20 (CLEAR) and 10 (SLOW); these are not physical velocity or proven-safe values. Negative requests are rejected.
+- `simulation/test_safety.py` (12 cases), `simulation/test_reading_age.py` (10 cases), `simulation/test_safe_speed.py` (12 cases): all 34 passed on the user's Windows laptop as shown in their terminal.
+- `simulation/obstacle_scenario.py`: scripted distances 100,70,45,35,24,18 cm yielded permitted settings 20,20,20,10,10,0. Loop ends on STOP. No hardware or actual physics involved.
+- Next: define a hardware-independent motor interface and simulated actuator; movement commands must pass safety checks and be bounded, cancellable and stopped on exit or failure. No motion with a missing or stale measurement. Real sensor timing, hardware watchdog/failure handling, reverse/side sensing, stop distance and obstacle safety remain unverified.
+
 ## 5. Next work (one step at a time)
 
-1. Obstacle safety controller: inspect official example/4.avoiding_obstacles.py already seen in chat; it uses px.ultrasonic.read(), drives at setting 50, and treats low/negative readings as a reverse command. Do NOT run that example for initial safety tests. Design a stationary sensor-only classifier that treats invalid, implausible or stale readings as STOP; test by placing/removing objects. Then add bounded forward commands at low speed only when clear, stop automatically on unsafe readings and on exit. Keep physical cutoff accessible. Rear/side obstacles are not covered by the forward ultrasonic sensor.
+1. Build a reusable movement controller with a simulated actuator, using the completed offline safety logic. Verify speed limits, bounded movement, stop/cancel and cleanup. Later, inspect and integrate real sensor timestamps and test stationary/bench-only before supervised bounded low-speed floor tests, keeping a physical cutoff accessible. The official obstacle-avoidance example reverses on low/negative readings: do NOT use it as our safety controller. Rear/side obstacles are not covered by the forward ultrasonic sensor.
 2. Integrate the MPU6050 after reliable headers are soldered. Verify actual HAT I2C connector and module pin labels before wiring; power off and disconnect battery first. Planned logical connections 3V3 -> VCC, GND -> GND, SCL -> SCL, SDA -> SDA. Mount flat and fixed to insulated chassis, not the moving camera. Detect address (usually 0x68), read axes, calibrate gyro bias, estimate relative yaw and implement feedback-based turns. Its gyro yaw drifts; no absolute heading from MPU6050 alone.
 3. Develop reusable motion/safety modules, then live camera streaming, perception and speech-to-text. Integrate the tested audio pipeline and validate speech while motors run.
 4. Establish room/landmark recognition and a camera-based navigation baseline. Evaluate visual odometry/SLAM, metric-scale estimation, environmental mapping and pose estimation. A single camera's sparse map is not automatically a navigable occupancy map; IMU alone cannot fix all drift or scale problems. Consider encoders or better depth sensing only if needed.
