@@ -2,7 +2,7 @@
 
 **Last checkpoint: December 17, 2026 (Arizona time)**  
 **Current phase:** Offline autonomy and local obstacle planning verified on Windows; real laptop voice recording, local Whisper inference and dynamic spoken destination feedback verified with Python 3.13.15. Vision model experiments, live sensor integration and physical autonomous navigation pending.  
-**Immediate next task:** Step 10 in docs/LEARNING_WALKTHROUGH.md: evaluate one open-vocabulary vision model on private images on Windows. Keep one project folder/venv; do not install all model candidates or deploy to the Pi until reviewed.
+**Immediate next task:** Resume Step 10.2 with a private real test image; review docs/VISION_RESEARCH.md and try one quantized open-vocabulary vision model on Windows before Pi deployment. No additional models or hardware installed tonight. Keep one project folder/venv.
 
 ## 1. User goal and learning approach
 
@@ -165,3 +165,7 @@ not be published. No model weights installed or uploaded.
 - Real transcript "Find my white bottle." matched the spoken request, yielding find/my white bottle/beep false. Added src/voice/listener.py: explicit Enter to record, temporary WAV automatically cleaned up, local transcription and structured goal only. Real command "Go to the lamp and beep." returned go to/lamp/beep true. No movement dispatched. Commit c131a39 verified on main.
 - Keep only necessary AI models: one local speech model and evaluate one lightweight vision candidate first. Existing CLIP, OWLv2 and BLIP interfaces are alternatives, not required simultaneous installations. No vision model yet installed; no Pi speech benchmarking or always-listening/wake-word implementation. Current 3-form parser rejects questions such as "where is ..."; clarify location queries versus authorization to move before expanding grammar.
 - Next: real visual inference on private laptop images, then guided mapping/localization experiments. All vision runtime, Pi resource/latency measurements, local map generation, SLAM, real detour and motor safety integration remain pending.
+
+## 10. Vision research checkpoint — December 17, 2026
+
+Research only, paused at user's request until tomorrow. See docs/VISION_RESEARCH.md for sources and experiment plan. The earlier full OWLv2 F32 checkpoint is 620 MB; recommend testing a single community INT8/quantized ONNX conversion (~163 MB) first on Windows Python 3.13, after checking provenance, graph inputs and compatible dependencies. ONNX Runtime Python 3.13 packages exist for Windows x64 and Linux ARM64; no actual runtime or Pi performance verified. Existing PyTorch OwlDetector adapter cannot run ONNX directly; add separate adapter after input inspection. YOLOE-26n is compact backup, but runtime text prompts require encoder and exported prompts may be fixed; do not lock arbitrary destination names. MobileCLIP is retrieval-only candidate, deferred. No model downloads or installation performed. Benchmark stationary memory/latency and recognition quality before choosing Pi deployment. Use human-reviewed open-plan semantic labels on guided graph initially; full automatic spatial/semantic mapping remains future work. Resume Step 10.2 with private room_test.jpg and minimal dependency installation.

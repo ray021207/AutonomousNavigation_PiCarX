@@ -80,6 +80,7 @@ has been implemented.
 - [src/movement/controller.py](src/movement/controller.py) — motor interface integration with forward safety gating.
 - [src/hardware/](src/hardware/) — timestamped ultrasonic adapter and stationary monitoring script; pending Pi verification.
 - [src/voice/](src/voice/) — arbitrary destination parsing, microphone/Whisper CLI adapter, and opt-in single-command listener.
+- [docs/VISION_RESEARCH.md](docs/VISION_RESEARCH.md) — open-vocabulary model decision and staged Pi 5 benchmark plan.
 - [src/perception/](src/perception/) — optional CLIP, OWLv2 and BLIP experiments.
 - [src/mapping/](src/mapping/) — guided persistent topological/semantic map and visual candidate ranking.
 - [src/localization/](src/localization/) — relative gyro yaw and optional visual keyframe ranking.
