@@ -290,3 +290,34 @@ LLM research completed; Qwen3-0.6B Q4_K_M shortlisted, but installation deferred
 - Begin camera calibration: use a measured flat checkerboard at multiple distances and angles (aim for at least 10 accepted views), one fixed camera configuration, and save private images locally. Estimate intrinsics, distortion coefficients and reprojection error in a later session if needed.
 - Optional short visual sequence: fixed pan/tilt, motors disconnected, manual camera motion in a safe area; preserve frame timing. No physical autonomous motion. Next evaluate ORB feature matching and visual odometry using actual images before selecting a SLAM engine.
 - Save results and record whether each experiment actually passed. The scope is a useful dataset or verified IMU, not full SLAM or autonomous navigation.
+
+## December 18 evening — Real-image visual place-recognition experiments (Windows)
+
+OpenCV 4.13.0 was already installed. Windows repository was synced to b9a8873 before the experiment. Reused src/localization/place_recognition.py unchanged. The working map contained study_view_1 with study_area.jpeg (3840x2160) and study_view_2 with study_area_2.jpeg (1024x768). A new, unregistered image study_query.jpeg (1024x576) was captured to test a held-out observation of the study area. Camera provenance/settings were not consistently controlled; phone imagery is not a validated substitute for OV5647 deployment data. All images/maps remain private in local_data/.
+
+### Baseline
+Run from the project root:
+
+```powershell
+python -m src.localization.place_recognition local_data/study_map.json local_data/study_area_2.jpeg
+python -m src.localization.place_recognition local_data/study_map.json local_data/study_query.jpeg
+```
+
+Identical-image positive control: study_view_2 yielded 1,500 inliers (100%). Cross-view study_view_1 yielded 13 inliers (44.83%). The unregistered query returned no candidates. Self-match success is not a real relocalization result.
+
+### Controlled diagnostics
+The interactive experiments used ORB (up to 1,500 features, Hamming distance) and SIFT (up to 1,500 features, L2 distance), ratio test 0.75, homography RANSAC threshold 5 pixels. Normalized width was 1024 pixels with aspect ratio preserved using INTER_AREA. Current place-recognition acceptance rules require at least eight good matches and eight geometric inliers; the diagnostic script estimates a homography at four matches to inspect failures, not to authorize a candidate.
+
+| Algorithm / preprocessing | Reference | Good matches | Geometric inliers | Inlier fraction |
+|---|---|---:|---:|---:|
+| ORB, original resolution | study_area | 4 | 4 | 100% |
+| ORB, original resolution | study_area_2 | 10 | 5 | 50% |
+| ORB, normalized width | study_area | 9 | 4 | 44.44% |
+| ORB, normalized width | study_area_2 | 10 | 5 | 50% |
+| SIFT, normalized width | study_area | 39 | 9 | 23.08% |
+| SIFT, normalized width | study_area_2 | 36 | 6 | 16.67% |
+
+ORB extracted 1,500 query keypoints, SIFT extracted 1,063. One sequential Windows run measured 1.855 s for ORB and 0.330 s for SIFT (query and two references, including image loads/preprocessing). These are single-run timings, not a repeatable speed comparison or Pi benchmark. Four inliers at 100% are not reliable localization evidence (a minimal homography fit). Resizing improved tentative matches for the first reference but not verified inliers. SIFT increased tentative and verified matches, but both inlier fractions were low. The nine-inlier result crosses the existing count cutoff, not a verified location or evidence of safe motion. A homography may reject correct correspondences in a nonplanar scene; camera calibration, viewpoint coverage and capture settings also matter. SIFT match visualization was proposed but not performed/confirmed before stopping. No algorithm or threshold changes committed.
+
+### Next controlled capture session
+Use the actual OV5647 camera with drive motors disconnected, fixed pan/tilt and consistent resolution/mode; manually reposition the robot safely for diverse but overlapping reference frames. Capture separate held-out same-place observations and unrelated-place negatives, keeping data private. Obtain printed measured checkerboard and diverse calibration views if available, calibrate intrinsics at selected capture configuration, then repeat ORB/SIFT analysis including spatial distribution/visual review, false positives, repeated latency and eventually Pi resource use. Do not treat a candidate as verified pose or a sparse visual map as a navigable occupancy map. No motor activation, IMU requirement for the camera-only tests, LLM download or full SLAM integration yet.
