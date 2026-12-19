@@ -1,8 +1,8 @@
 # Project Context - IRIS
 
 **Last checkpoint: December 18, 2026 (Arizona time)**
-**Current phase:** Windows vision and two-way dialogue verified; post-charge idle and two-core CPU load tests passed on the Pi. Motors disconnected; MPU6050 electrical verification blocked. Visual localization and physical integration pending.
-**Immediate next task:** Verify soldered MPU6050 electrical safety and I2C if equipment permits; otherwise begin camera calibration and fixed-angle visual localization capture. LLM installation deferred until core robotics and resource profiling are complete.
+**Current phase:** Windows vision and two-way dialogue verified; post-charge idle and two-core CPU load tests passed on the Pi. Motors disconnected; MPU6050 electrical verification blocked. Real-image visual place-recognition diagnostics performed on Windows; held-out query failed the current ORB matcher. Physical localization and integration pending.
+**Immediate next task:** Verify soldered MPU6050 electrical safety and I2C if equipment permits; otherwise begin camera calibration and fixed-angle visual localization capture with the robot's OV5647 camera; repeat tonight's ORB/SIFT experiment on held-out and unrelated observations. LLM installation deferred until core robotics and resource profiling are complete.
 
 ## 1. User goal and learning approach
 
@@ -243,3 +243,7 @@ through validated task, navigation and safety controllers.
 Longer-term: camera intrinsics at chosen capture resolution; visual feature matching and odometry; select/benchmark a monocular SLAM engine (ORB-SLAM3 is a candidate, not installed); metric scale and later time/extrinsic calibration for visual-inertial fusion; semantic map; safe car-compatible closed-loop navigation. Camera-only SLAM can proceed without an IMU but absolute metric scale is not available from monocular observations alone.
 
 References: https://docs.sunfounder.com/projects/robot-hat-v4/en/latest/robot_hat_v4/hardware_introduction.html ; https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html ; https://www.raspberrypi.com/documentation/accessories/camera-software.html ; https://github.com/UZ-SLAMLab/ORB_SLAM3 .
+
+
+## December 18 late checkpoint — Visual localization
+OpenCV 4.13.0 confirmed on Windows. Existing ORB self-match: 1500 inliers; cross-view: 13 (44.83%); previously unseen study image: no candidate. Width normalization to 1024 improved tentative matches but not inliers (4 and 5). SIFT comparison produced 39/9 and 36/6 (good matches/inliers), with inlier fractions 23.08% and 16.67%. A single run timed ORB at 1.855 s and SIFT at 0.330 s; no repeatable benchmark or algorithm selection yet. Full table and reproduction context: docs/LEARNING_WALKTHROUGH.md. No source changes, threshold relaxation or new models. Phone capture geometry/processing and scene viewpoint are confounding factors, not a proven cause of failure. Resume with actual OV5647 data, fixed camera angle and capture mode, held-out positive and unrelated negative images. Printed checkerboard unavailable tonight; calibrate tomorrow if available. Keep motors disconnected and IMU work conditional on electrical verification.
