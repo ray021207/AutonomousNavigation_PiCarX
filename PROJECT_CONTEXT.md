@@ -1,14 +1,14 @@
-# Project context — AutonomousNavigation_PiCarX
+# Project Context - IRIS
 
-**Last checkpoint: December 17, 2026 (Arizona time)**  
-**Current phase:** Offline autonomy and local obstacle planning verified on Windows; real laptop voice recording, local Whisper inference and dynamic spoken destination feedback verified with Python 3.13.15. Vision model experiments, live sensor integration and physical autonomous navigation pending.  
-**Immediate next task:** Resume Step 10.2 with a private real test image; review docs/VISION_RESEARCH.md and try one quantized open-vocabulary vision model on Windows before Pi deployment. No additional models or hardware installed tonight. Keep one project folder/venv.
+**Last checkpoint: December 18, 2026 (Arizona time)**
+**Current phase:** Open-vocabulary vision, multi-view visual search and two-way verbal communication verified on Windows. Physical integration remains incomplete.
+**Immediate next task:** Research lightweight offline LLMs for Raspberry Pi 5 with 4 GB RAM before selecting or downloading another model.
 
 ## 1. User goal and learning approach
 
 Build an autonomous, goal-oriented indoor robot using Raspberry Pi 5 and SunFounder PiCar-X. The robot should understand spoken destinations such as "Go near the chair," "Go to the bedroom," "Go to the kitchen," "Go to the bathroom," or "Find the light stand and beep." It should locate itself, recognize landmarks, map the apartment without LiDAR, plan a path, safely navigate, verify arrival and give audible feedback. Low-level forward/left/right commands are development primitives, NOT the final user interface.
 
-The objective is learning end-to-end hardware/software integration, embedded systems, computer vision, robotics and AI, with a portfolio-quality engineering record. The owner prefers one actionable step at a time: explain why, give exact commands or connections, wait for the physical result, and only then continue. Avoid redundant purchases and excessive manual calibration. No ROS 2 framework, SLAM engine or speech/LLM model has been selected yet.
+The objective is learning end-to-end hardware/software integration, embedded systems, computer vision, robotics and AI, with a portfolio-quality engineering record. The owner prefers one actionable step at a time: explain why, give exact commands or connections, wait for the physical result, and only then continue. Avoid redundant purchases and excessive manual calibration. Whisper Base English and quantized OWLv2 have been selected for speech recognition and object detection respectively. ROS 2, the SLAM engine and the LLM remain undecided.
 
 ## 2. Hardware and environment
 
@@ -169,3 +169,59 @@ not be published. No model weights installed or uploaded.
 ## 10. Vision research checkpoint — December 17, 2026
 
 Research only, paused at user's request until tomorrow. See docs/VISION_RESEARCH.md for sources and experiment plan. The earlier full OWLv2 F32 checkpoint is 620 MB; recommend testing a single community INT8/quantized ONNX conversion (~163 MB) first on Windows Python 3.13, after checking provenance, graph inputs and compatible dependencies. ONNX Runtime Python 3.13 packages exist for Windows x64 and Linux ARM64; no actual runtime or Pi performance verified. Existing PyTorch OwlDetector adapter cannot run ONNX directly; add separate adapter after input inspection. YOLOE-26n is compact backup, but runtime text prompts require encoder and exported prompts may be fixed; do not lock arbitrary destination names. MobileCLIP is retrieval-only candidate, deferred. No model downloads or installation performed. Benchmark stationary memory/latency and recognition quality before choosing Pi deployment. Use human-reviewed open-plan semantic labels on guided graph initially; full automatic spatial/semantic mapping remains future work. Resume Step 10.2 with private room_test.jpg and minimal dependency installation.
+
+## Latest technical checkpoint - December 18, 2026
+
+### Project identity
+IRIS - Open-Vocabulary Semantic Autonomous Navigation Robot.
+
+### Development environment
+- Windows Python 3.13.15.
+- Raspberry Pi Python 3.13.5, ARM64, Debian 13.
+- One GitHub repository and one working project folder.
+
+### AI models
+- Whisper.cpp with Base English model.
+- Quantized OWLv2 ONNX model, approximately 163 MB.
+- OWLv2 inference measured at approximately 2 seconds per image
+  on the Windows development machine.
+- No LLM selected yet.
+- Raspberry Pi inference performance remains unverified.
+
+### Voice architecture
+Microphone -> Whisper -> Intent Parser -> Dialogue Manager
+-> Text-to-Speech or Navigation Goal.
+
+The dialogue manager supports clarification and retry handling.
+The current intent parser supports conversational prefixes,
+dynamic destinations and optional arrival beeps.
+
+### Hardware safety
+Raspberry Pi undervoltage was observed during hardware testing.
+Reported EXT5V_V was approximately 4.646 V.
+Reported throttling flags were 0x50000.
+Unexpected motor behavior and SSH disconnection were observed.
+The motors were disconnected and the battery was charged or
+placed on charge; stable post-charge operation is not yet verified.
+
+Do not resume powered motor testing until power stability,
+motor cutoff and supervised safety procedures are verified.
+
+### Remaining limitations
+- MPU6050 mounting and electrical verification are pending.
+- Visual SLAM is not integrated.
+- Metric apartment mapping is not implemented.
+- Physical obstacle detours are not verified.
+- Windows text-to-speech is verified; Linux support is pending.
+- Multi-step requests require structured task interpretation.
+- Unsupported compound commands must not dispatch movement.
+- Open-vocabulary detections require arrival verification.
+- Wake-word detection, voice activity detection and noise
+  suppression remain future improvements.
+
+### Next research objective
+Select a lightweight LLM capable of structured task planning
+within the Raspberry Pi's shared 4 GB memory budget.
+
+The LLM must not directly control motors. Its output must pass
+through validated task, navigation and safety controllers.

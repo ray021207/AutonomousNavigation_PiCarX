@@ -242,3 +242,44 @@ require further hardware experiments.
 These are design references, not proof of compatibility with the Pi or
 the Windows Python versions. Optional dependencies are deliberately not
 pinned until model and package versions can be tested on target environments.
+
+
+## December 18, 2026 - IRIS voice and perception integration
+
+### Open-vocabulary perception
+Implemented and tested quantized OWLv2 ONNX inference using
+real apartment images. Tested dynamic object descriptions,
+bounding boxes and viewpoint ranking across multiple images.
+
+Learned that visual detections depend on viewpoint, visibility,
+query wording and confidence thresholds. A detection candidate
+is not equivalent to a verified navigation destination.
+
+### Dialogue management
+Implemented a dialogue manager that requests clarification
+when a command cannot be understood.
+
+### Text-to-speech
+Implemented a reusable Windows speech adapter with female
+voice selection, configurable volume and speaking rate.
+
+### Two-way verbal communication
+Integrated microphone capture, Whisper transcription,
+intent extraction, dialogue management and speech synthesis.
+
+### Natural-language normalization
+Extended the intent parser to recognize conversational
+prefixes and alternative navigation expressions without
+hardcoding room names or object categories.
+
+### Testing
+- 38 existing regression tests passed.
+- 18 additional language command cases passed.
+- Real spoken command interpretation verified.
+- Recording timing and background noise identified as
+  limitations of the fixed-duration listening workflow.
+
+### Next phase
+Research lightweight LLMs for structured multi-step task
+interpretation. Preserve deterministic safety and navigation
+controllers independently of probabilistic AI outputs.

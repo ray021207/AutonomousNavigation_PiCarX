@@ -1,4 +1,4 @@
-# Autonomous Indoor Navigation — PiCar-X
+# IRIS - Open-Vocabulary Semantic Autonomous Navigation Robot
 
 A hands-on robotics and edge-AI project using a Raspberry Pi 5 and SunFounder PiCar-X to develop a goal-oriented indoor robot.
 
@@ -7,6 +7,45 @@ A hands-on robotics and edge-AI project using a Raspberry Pi 5 and SunFounder Pi
 Say **"Go near the chair," "Go to the bedroom," "Go to the kitchen,"** or **"Find the light stand and beep."** The robot should understand the destination, localize itself, plan a feasible route, avoid obstacles, and confirm arrival without requiring manual steering instructions.
 
 The project explores camera-based mapping and localization **without LiDAR**. These are development goals, not yet implemented capabilities.
+
+
+## Latest development checkpoint - December 18, 2026
+
+### Computer vision
+- Quantized OWLv2 ONNX inference verified on Windows.
+- Dynamic object queries tested on real apartment images.
+- Multi-view visual search and viewpoint ranking verified.
+- False positives and occlusion remain limitations.
+- Physical destination verification is still required.
+
+### Voice interaction
+- Offline Whisper Base English speech recognition verified.
+- Flexible natural-language navigation intent parser implemented.
+- Dialogue manager with clarification and retry handling implemented.
+- Windows offline female text-to-speech integrated.
+- Two-way verbal communication verified using real microphone input.
+
+### Testing
+- All 38 existing autonomy regression tests passed.
+- All 18 additional natural-language command cases passed.
+
+### Hardware integration
+- Real ultrasonic measurements verified through the safety controller.
+- Brief elevated-wheel motor activation verified.
+- Unexpected continuous motor operation and SSH loss observed.
+- Raspberry Pi undervoltage confirmed in system diagnostics.
+- Motors disconnected pending power and safety verification.
+
+### Upcoming development
+- Lightweight LLM research for Raspberry Pi 5 with 4 GB RAM.
+- Structured multi-step task interpretation and execution.
+- MPU6050 mounting, calibration and integration.
+- Visual SLAM and physical localization.
+- Safety watchdog and closed-loop physical navigation.
+- Raspberry Pi deployment of vision and speech modules.
+
+IRIS is currently a partially integrated robotics prototype.
+Autonomous apartment navigation has not yet been demonstrated.
 
 ## Current status — December 17, 2026
 
@@ -129,4 +168,3 @@ sudo python3 tests/ultrasonic_test.py
 ## Development approach
 
 Build and validate one subsystem at a time, understand the hardware/software interface, record measurements and failure modes, then integrate. This repository is a learning and engineering log, not a finished autonomous robot.
-
