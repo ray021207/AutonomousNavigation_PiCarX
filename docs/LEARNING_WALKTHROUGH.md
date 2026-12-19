@@ -280,6 +280,13 @@ hardcoding room names or object categories.
   limitations of the fixed-duration listening workflow.
 
 ### Next phase
-Research lightweight LLMs for structured multi-step task
-interpretation. Preserve deterministic safety and navigation
-controllers independently of probabilistic AI outputs.
+LLM research completed; Qwen3-0.6B Q4_K_M shortlisted, but installation deferred until core navigation and resource profiling. Preserve deterministic safety and navigation controllers independently of probabilistic AI outputs.
+
+
+## December 19 planned sprint (one hour; not yet performed)
+
+- Review the hardware log's post-charge power measurements and unresolved motor fault. Leave drive motors disconnected.
+- Verify soldered MPU6050 headers and electrical compatibility before powering or wiring. USB data cable and safe test setup were blockers on December 18. Reuse src/hardware/mpu6050.py and src/localization/yaw.py; no duplicate modules. If safe I2C identity succeeds, collect stationary samples and estimate bias. Otherwise stop the IMU experiment after 25 minutes.
+- Begin camera calibration: use a measured flat checkerboard at multiple distances and angles (aim for at least 10 accepted views), one fixed camera configuration, and save private images locally. Estimate intrinsics, distortion coefficients and reprojection error in a later session if needed.
+- Optional short visual sequence: fixed pan/tilt, motors disconnected, manual camera motion in a safe area; preserve frame timing. No physical autonomous motion. Next evaluate ORB feature matching and visual odometry using actual images before selecting a SLAM engine.
+- Save results and record whether each experiment actually passed. The scope is a useful dataset or verified IMU, not full SLAM or autonomous navigation.
