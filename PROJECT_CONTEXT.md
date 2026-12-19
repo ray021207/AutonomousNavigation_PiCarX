@@ -1,8 +1,8 @@
 # Project Context - IRIS
 
 **Last checkpoint: December 18, 2026 (Arizona time)**
-**Current phase:** Open-vocabulary vision, multi-view visual search and two-way verbal communication verified on Windows. Physical integration remains incomplete.
-**Immediate next task:** Research lightweight offline LLMs for Raspberry Pi 5 with 4 GB RAM before selecting or downloading another model.
+**Current phase:** Windows vision and two-way dialogue verified; post-charge idle and two-core CPU load tests passed on the Pi. Motors disconnected; MPU6050 electrical verification blocked. Visual localization and physical integration pending.
+**Immediate next task:** Verify soldered MPU6050 electrical safety and I2C if equipment permits; otherwise begin camera calibration and fixed-angle visual localization capture. LLM installation deferred until core robotics and resource profiling are complete.
 
 ## 1. User goal and learning approach
 
@@ -15,12 +15,12 @@ The objective is learning end-to-end hardware/software integration, embedded sys
 - Raspberry Pi 5 Model B Rev 1.1, 4 GB RAM; 2 GB swap.
 - Debian GNU/Linux 13.7 (Trixie), Python 3.13.5, Git 2.47.3, ARM64 packages and aarch64 kernel (pre-upgrade readings).
 - Storage snapshot: 58 GiB root filesystem, 6.6 GiB used, 49 GiB available.
-- Standalone idle CPU temperature 42.8 °C; throttling flags 0x0 on the wall adapter. Battery-powered SSH and operation succeeded; no separate battery throttling output recorded.
+- Standalone idle CPU temperature 42.8 °C; throttling flags 0x0 on the wall adapter. Battery-powered SSH succeeded; December 18 undervoltage and subsequent post-charge test results are recorded in the latest hardware checkpoint below.
 - Wi-Fi and SSH verified; user develops from Windows PowerShell. SSH username: pi; use the current local IP or hostname, never publish credentials or personal network details.
 - System packages updated, audited and rebooted as reported by user; exact post-upgrade versions not rechecked.
 - Motion camera-monitoring software was not found; unnecessary for this project.
 - Robot assembled with Robot HAT V4, original SunFounder rechargeable battery, rear DC motors, steering/pan/tilt servos, OV5647 camera, ultrasonic sensor, three-channel grayscale module, onboard speaker and USB PnP microphone.
-- MPU6050/GY-521 received but ordinary headers are unsoldered. No soldering iron available; integration deferred.
+- MPU6050/GY-521 headers soldered as reported. Reliable continuity/short checks, electrical compatibility and I2C communication remain unverified; do not power or connect the module until these checks pass.
 - Additional Arduino Uno, Arduino starter kit and ESP32 available but not needed for the current robot.
 - PiCar-X uses front-wheel steering and cannot rotate in place. No wheel encoders installed.
 
@@ -185,7 +185,7 @@ IRIS - Open-Vocabulary Semantic Autonomous Navigation Robot.
 - Quantized OWLv2 ONNX model, approximately 163 MB.
 - OWLv2 inference measured at approximately 2 seconds per image
   on the Windows development machine.
-- No LLM selected yet.
+- Qwen3-0.6B Q4_K_M with llama.cpp shortlisted, not installed; deployment deferred.
 - Raspberry Pi inference performance remains unverified.
 
 ### Voice architecture
@@ -201,8 +201,7 @@ Raspberry Pi undervoltage was observed during hardware testing.
 Reported EXT5V_V was approximately 4.646 V.
 Reported throttling flags were 0x50000.
 Unexpected motor behavior and SSH disconnection were observed.
-The motors were disconnected and the battery was charged or
-placed on charge; stable post-charge operation is not yet verified.
+The motors were disconnected and the original battery recharged. Post-charge idle and bounded CPU-load tests passed with motors disconnected; motor-load stability remains unverified.
 
 Do not resume powered motor testing until power stability,
 motor cutoff and supervised safety procedures are verified.
@@ -219,9 +218,28 @@ motor cutoff and supervised safety procedures are verified.
 - Wake-word detection, voice activity detection and noise
   suppression remain future improvements.
 
-### Next research objective
-Select a lightweight LLM capable of structured task planning
-within the Raspberry Pi's shared 4 GB memory budget.
+### Deferred LLM research
+Qwen3-0.6B Q4_K_M (~484 MB weights) is the first candidate; Qwen3.5-0.8B is an alternative. No LLM downloaded or benchmarked on IRIS. Revisit only after core navigation works and shared RAM, storage, CPU, latency and battery budgets are measured.
 
 The LLM must not directly control motors. Its output must pass
 through validated task, navigation and safety controllers.
+
+
+## Latest hardware checkpoint and next-session roadmap — December 18, 2026
+
+- Real stationary ultrasonic monitoring applied the existing safety logic to live readings. Invalid -2 echoes caused STOP. One short elevated-wheel command succeeded; later tests showed unexpected continuous rotation and SSH disconnection. Motor cutoff is not verified.
+- Before charge: EXT5V_V 4.64578 V, throttled=0x50000; kernel logged undervoltage.
+- After recharge: EXT5V_V 5.23002 V, throttled=0x0, 25.7°C initially. Ten idle samples ranged 5.23538–5.23940 V, all flags 0x0. A bounded 20-second two-process CPU workload yielded ten readings 5.18982–5.22332 V, temperatures 29–34°C, flags 0x0 and no reported SSH loss. Motors were disconnected throughout. These readings do not establish motor-load stability or the cause of prior uncontrolled rotation.
+- Software inspection: MovementController gates forward commands at each invocation; no continuous timeout or independent watchdog implemented. Picarx.forward uses opposite signs for mirrored motors; nonzero requested speed is mapped to int(abs(speed)/2)+50 before per-motor calibration. Picarx.stop sends zero PWM twice over the HAT interface. A Python stop attempt cannot guarantee electrical cutoff if the Pi or I2C path fails.
+- MPU6050 headers soldered; electrical verification did not complete. ESP32 testing was blocked by an unavailable USB data-transfer cable, and Arduino/I2C voltage compatibility was unresolved. Sensor communication and stationary gyro bias remain unverified. Do not connect an unverified module to the Pi. Keep motors disconnected; shut down and remove power before wiring.
+
+### Next session: approximately 60 minutes
+1. 0–10 min: check power-off state, solder joints, continuity equipment and exact HAT/IMU connector/voltage documentation.
+2. 10–25 min: only if electrically verified, test I2C identity and communication. If blocked, switch to camera work.
+3. 25–40 min: collect stationary gyro readings and bias if IMU works; otherwise prepare checkerboard calibration target and capture configuration.
+4. 40–55 min: capture calibration views or a short timestamped visual sequence; keep pan/tilt fixed and drive motors disconnected. Store private captures under local_data/.
+5. 55–60 min: record evidence, failures and next action. No motor activation, LLM downloads or full SLAM installation in this short session.
+
+Longer-term: camera intrinsics at chosen capture resolution; visual feature matching and odometry; select/benchmark a monocular SLAM engine (ORB-SLAM3 is a candidate, not installed); metric scale and later time/extrinsic calibration for visual-inertial fusion; semantic map; safe car-compatible closed-loop navigation. Camera-only SLAM can proceed without an IMU but absolute metric scale is not available from monocular observations alone.
+
+References: https://docs.sunfounder.com/projects/robot-hat-v4/en/latest/robot_hat_v4/hardware_introduction.html ; https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html ; https://www.raspberrypi.com/documentation/accessories/camera-software.html ; https://github.com/UZ-SLAMLab/ORB_SLAM3 .
