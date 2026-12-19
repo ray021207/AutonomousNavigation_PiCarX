@@ -34,20 +34,23 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 - Brief elevated-wheel motor activation verified.
 - Unexpected continuous motor operation and SSH loss observed.
 - Raspberry Pi undervoltage confirmed in system diagnostics.
-- Motors disconnected pending power and safety verification.
+- Both drive motors disconnected after unexpected rotation and SSH loss.
+- Original battery recharged: ten idle readings (5.235–5.239 V) and ten readings during a bounded two-core CPU load (5.190–5.223 V), all with throttled=0x0; peak temperature 34°C.
+- Motor-load power stability, independent cutoff and reliable watchdog remain unverified.
+- MPU6050 headers soldered; electrical verification and I2C testing remain blocked. Do not power the unverified module or reconnect motors.
 
 ### Upcoming development
-- Lightweight LLM research for Raspberry Pi 5 with 4 GB RAM.
-- Structured multi-step task interpretation and execution.
-- MPU6050 mounting, calibration and integration.
-- Visual SLAM and physical localization.
-- Safety watchdog and closed-loop physical navigation.
-- Raspberry Pi deployment of vision and speech modules.
+- Next: electrically verify MPU6050 (continuity and voltage compatibility), then test I2C and stationary measurements if safe.
+- If IMU validation is blocked: acquire camera calibration images and a short fixed-pan/tilt test sequence with motors disconnected.
+- Calibrate camera, validate visual feature tracking, evaluate monocular SLAM, then investigate synchronized visual-inertial localization.
+- Implement and verify independent motor cutoff/watchdog and bounded motion before further powered motor experiments.
+- Profile Raspberry Pi vision, speech, localization and navigation resource usage.
+- LLM research completed: Qwen3-0.6B Q4_K_M with llama.cpp is the initial candidate. Installation and multi-step reasoning deferred until core navigation and resource profiling are complete.
 
 IRIS is currently a partially integrated robotics prototype.
 Autonomous apartment navigation has not yet been demonstrated.
 
-## Current status — December 17, 2026
+## Historical checkpoint — December 17, 2026 (superseded where updated above)
 
 - [x] Raspberry Pi OS setup, system verification, software updates and wireless SSH
 - [x] Mechanical assembly and Robot HAT V4 integration
@@ -128,7 +131,7 @@ has been implemented.
 
 ## Offline development and tests
 
-Developed from a Windows PowerShell virtual environment with Python 3.14.3; keep code compatible with the Pi's Python 3.13. No third-party packages are needed for this prototype. From the repository root:
+Initially developed from a Windows PowerShell virtual environment with Python 3.14.3; current Windows venv is Python 3.13.15, matching the Pi's Python 3.13 major/minor version. No third-party packages are needed for this prototype. From the repository root:
 
 ```bash
 python -m simulation.test_safety
@@ -157,7 +160,7 @@ model weights stay in `models/`. Both paths are ignored by Git.
 
 The original SunFounder libraries were installed on the Pi during the session. See the official [PiCar-X documentation](https://docs.sunfounder.com/projects/picar-x-v20/en/latest/) and [source repository](https://github.com/sunfounder/picar-x) for the installation process appropriate to the board and OS. The precise installation commands and upstream commit hashes have not yet been recorded.
 
-Run a test individually from an SSH terminal on the robot, after installing the hardware libraries:
+Run only stationary sensor tests individually from an SSH terminal on the robot, after installing the hardware libraries. Keep drive motors disconnected until the motor fault and cutoff protections are resolved:
 
 ```bash
 sudo python3 tests/ultrasonic_test.py
