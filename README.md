@@ -14,7 +14,8 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 ### Computer vision
 - Quantized OWLv2 ONNX inference verified on Windows.
 - Dynamic object queries tested on real apartment images.
-- Multi-view visual search and viewpoint ranking verified.
+- Multi-view visual object search and viewpoint ranking verified.
+- Real-image visual place recognition: identical-image control and a limited cross-view match succeeded; an unseen same-area image returned no ORB candidate. Resolution normalization and SIFT comparison recorded in [learning walkthrough](docs/LEARNING_WALKTHROUGH.md). No verified pose or real relocalization yet.
 - False positives and occlusion remain limitations.
 - Physical destination verification is still required.
 
@@ -42,7 +43,7 @@ The project explores camera-based mapping and localization **without LiDAR**. Th
 ### Upcoming development
 - Next: electrically verify MPU6050 (continuity and voltage compatibility), then test I2C and stationary measurements if safe.
 - If IMU validation is blocked: acquire camera calibration images and a short fixed-pan/tilt test sequence with motors disconnected.
-- Calibrate camera, validate visual feature tracking, evaluate monocular SLAM, then investigate synchronized visual-inertial localization.
+- Capture a controlled OV5647 camera dataset, calibrate intrinsics, retest ORB/SIFT on held-out and unrelated observations, then evaluate monocular SLAM and synchronized visual-inertial localization.
 - Implement and verify independent motor cutoff/watchdog and bounded motion before further powered motor experiments.
 - Profile Raspberry Pi vision, speech, localization and navigation resource usage.
 - LLM research completed: Qwen3-0.6B Q4_K_M with llama.cpp is the initial candidate. Installation and multi-step reasoning deferred until core navigation and resource profiling are complete.
