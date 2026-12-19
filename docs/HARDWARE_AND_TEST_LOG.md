@@ -1,6 +1,6 @@
 # Hardware and test log
 
-Checkpoint: 2026-12-17. Recorded from the user's actual reports and terminal excerpts; not an independent electrical certification.
+Initial checkpoint: 2026-12-17; updated 2026-12-18. Recorded from the user's actual reports and terminal excerpts; not an independent electrical certification.
 
 ## Hardware connections
 
@@ -15,13 +15,13 @@ Checkpoint: 2026-12-17. Recorded from the user's actual reports and terminal exc
 | Grayscale | ADC A0/A1/A2, 3.3 V and ground; working three-channel readings verified |
 | Camera | Pi CAM/DISP CSI connector |
 | USB microphone | Pi USB port |
-| MPU6050 | Planned I2C; not wired |
+| MPU6050 | Headers soldered; not electrically verified or integrated |
 
 Match board labels and manufacturer documentation rather than inferring pin order from this table. The table is a logical record, not a pin-level wiring drawing.
 
 ## System baseline
 
-Debian 13.7 Trixie, Python 3.13.5, Git 2.47.3, ARM64, 4 GB RAM, 2 GB swap, 49 GiB available root storage; 42.8 °C and throttled=0x0 on the standalone Pi. Wi-Fi ping: 4/4 packets returned, 0% packet loss. SSH started and verified from Windows. Package upgrades and restart completed by user. Software version readings were captured before upgrade. No battery-powered throttle reading captured.
+Debian 13.7 Trixie, Python 3.13.5, Git 2.47.3, ARM64, 4 GB RAM, 2 GB swap, 49 GiB available root storage; 42.8 °C and throttled=0x0 on the standalone Pi. Wi-Fi ping: 4/4 packets returned, 0% packet loss. SSH started and verified from Windows. Package upgrades and restart completed by user. Software version readings were captured before upgrade. Battery-powered readings were captured on December 18; see below.
 
 Diagnostics used: `cat /etc/os-release`, `cat /proc/device-tree/model`, `python3 --version`, `git --version`, `df -h /`, `ping -c 4 google.com`, `systemctl is-active ssh`, `uname -m`, `free -h`, `vcgencmd measure_temp`, `vcgencmd get_throttled`, `dpkg --print-architecture`, `sudo apt update`, `apt list --upgradable`, `sudo apt upgrade`, `sudo dpkg --audit`.
 
@@ -66,3 +66,21 @@ Three straight-line trials were reported identical at ruler precision. The turns
 
 Battery runtime and charging; live video; line/cliff thresholds; IMU; wheel odometry (not present); collision-stop logic; speech recognition; localization, mapping and autonomous task completion.
 
+
+
+## December 18 — Live ultrasonic and power troubleshooting
+
+Stationary live ultrasonic monitor correctly stopped for -2/invalid echoes and close distances, slowed at intermediate ranges and cleared at larger valid distances. Single readings are not sufficient for collision prevention. In elevated-wheel tests one bounded forward command succeeded, followed by intermittent unexpected continuous rotation and SSH disconnections. Both DC motors were disconnected. No further powered motor tests authorized pending independent cutoff and fault investigation.
+
+| Test | EXT5V_V | Throttle flags | Temperature |
+|---|---|---|---|
+| Before recharge | 4.64578 V | 0x50000 | 24.1°C |
+| Post-charge initial | 5.23002 V | 0x0 | 25.7°C |
+| Ten idle readings | 5.23538–5.23940 V | all 0x0 | not recorded in that loop |
+| Ten readings under bounded CPU load | 5.18982–5.22332 V | all 0x0 | 29–34°C |
+
+Kernel logged undervoltage before charging. Load test ran two time-limited sha256sum /dev/zero processes for 20 seconds. No reported SSH disconnection during post-charge tests. These are sampled Pi supply readings, not oscilloscope/transient measurements or motor-load certification.
+
+Vendor function inspection: forward uses opposite signs for mirrored motors; set_motor_speed maps nonzero requested magnitude to int(speed/2)+50 before calibration; stop writes zero PWM to both motors twice. MovementController performs a safety decision per call, not a continuous watchdog. HAT MCU handles PWM via I2C. Exact prior failure cause remains unknown. Do not reconnect drive motors for sensor or camera testing; establish independent cutoff and bounded motion before subsequent motor tests.
+
+MPU6050 header soldering completed as reported; electrical testing was blocked by missing USB data-transfer cable for the ESP32 and unresolved Arduino I2C voltage compatibility. No verified I2C identity, raw readings or calibration. Next: continuity checks, exact pin/voltage verification with power disconnected and only then controlled IMU testing. If unavailable, proceed with camera calibration and visual feature experiments without motors or IMU.
