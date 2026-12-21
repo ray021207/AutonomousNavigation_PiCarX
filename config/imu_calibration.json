@@ -1,0 +1,70 @@
+{
+    "schema_version": 1,
+    "sensor": {
+        "model": "MPU6500-compatible",
+        "i2c_bus": 1,
+        "i2c_address": 104,
+        "who_am_i": 112
+    },
+    "accelerometer": {
+        "range_g": 2,
+        "sensitivity_lsb_per_g": 16384,
+        "bias_g": {
+            "x": -0.003641,
+            "y": -0.0096875,
+            "z": 0.044329
+        },
+        "scale_correction": {
+            "x": 1.004230824,
+            "y": 1.004148640,
+            "z": 0.990846559
+        },
+        "calibration_positions": 6,
+        "validation_positions": 3,
+        "validation_mean_absolute_error_g": 0.001384,
+        "validation_mean_percentage_error": 0.138,
+        "status": "validated_for_initial_navigation"
+    },
+    "gyroscope": {
+        "range_deg_per_second": 250,
+        "sensitivity_lsb_per_dps": 131,
+        "calibration_mode": "automatic_startup",
+        "warmup_seconds": 30,
+        "calibration_samples": 1000,
+        "sample_rate_hz": 50,
+        "max_calibration_noise_dps": 0.5,
+        "max_stationary_bias_dps": 5.0,
+        "max_accel_noise_g": 0.02,
+        "max_gravity_error_g": 0.02,
+        "reference_session_bias_dps": {
+            "x": 0.237641,
+            "y": -1.387145,
+            "z": 1.026206
+        },
+        "validation_duration_seconds": 60,
+        "validation_drift_deg": {
+            "x": 0.080986,
+            "y": -0.175717,
+            "z": 0.021973
+        },
+        "rotation_validation": {
+            "trials": 4,
+            "passed": 4,
+            "mean_absolute_error_deg": 0.444,
+            "maximum_absolute_error_deg": 0.636
+        },
+        "status": "validated_for_initial_navigation"
+    },
+    "coordinate_mapping": {
+        "convention": "x_forward_y_left_z_up",
+        "sensor_to_vehicle": {
+            "x": -1,
+            "y": -1,
+            "z": 1
+        }
+    },
+    "sampling": {
+        "target_rate_hz": 50,
+        "maximum_sample_gap_seconds": 0.25
+    }
+}
