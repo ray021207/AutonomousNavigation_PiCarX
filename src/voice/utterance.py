@@ -1,5 +1,8 @@
 """Bounded local PCM utterance capture with energy gating, not neural VAD."""
 import math
+import os
+import select
+import subprocess
 import struct
 import time
 import wave
@@ -46,11 +49,56 @@ class Segmenter:
         return None
 
 
-def capture_utterance(path, *, device=None, threshold=500, wait_seconds=15):
-    import sounddevice as sd
+def _write_wav(path, data):
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(RATE)
+        out.writeframes(data)
+
+
+def _capture_alsa(path, alsa_device, segmenter, wait_seconds):
+    """Use ALSA's plug device to convert hardware-native PCM to 16 kHz."""
+    command = ["arecord", "-q", "-D", alsa_device, "-t", "raw",
+               "-f", "S16_LE", "-r", str(RATE), "-c", "1"]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, bufsize=0) as process:
+        try:
+            deadline = time.monotonic() + wait_seconds
+            pending = bytearray()
+            fd = process.stdout.fileno()
+            while (remaining := deadline - time.monotonic()) > 0:
+                if not select.select([fd], [], [], remaining)[0]:
+                    break
+                chunk = os.read(fd, 4096)
+                if not chunk:
+                    raise RuntimeError("ALSA microphone stream ended unexpectedly")
+                pending.extend(chunk)
+                while len(pending) >= BLOCK * 2:
+                    data = segmenter.feed(bytes(pending[:BLOCK * 2]))
+                    del pending[:BLOCK * 2]
+                    if data is not None:
+                        _write_wav(path, data)
+                        return True
+            return False
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=2)
+
+
+def capture_utterance(path, *, device=None, alsa_device=None, threshold=500, wait_seconds=15):
     if not math.isfinite(wait_seconds) or not 1 <= wait_seconds <= 60:
         raise ValueError("Invalid wait duration")
+    if device is not None and alsa_device is not None:
+        raise ValueError("Choose either PortAudio device or ALSA device")
     segmenter = Segmenter(threshold)
+    if alsa_device is not None:
+        return _capture_alsa(path, alsa_device, segmenter, wait_seconds)
+    import sounddevice as sd
     start = time.monotonic()
     # Stream closes before transcription or TTS, avoiding self-triggering.
     with sd.RawInputStream(samplerate=RATE, channels=1, dtype="int16",
@@ -61,10 +109,6 @@ def capture_utterance(path, *, device=None, threshold=500, wait_seconds=15):
                 raise RuntimeError("Microphone overflow")
             data = segmenter.feed(bytes(frames))
             if data is not None:
-                with wave.open(str(path), "wb") as out:
-                    out.setnchannels(1)
-                    out.setsampwidth(2)
-                    out.setframerate(RATE)
-                    out.writeframes(data)
+                _write_wav(path, data)
                 return True
     return False

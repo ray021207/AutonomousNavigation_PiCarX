@@ -74,7 +74,10 @@ def main():
     p.add_argument("--text", action="store_true", help="Terminal rehearsal without audio")
     p.add_argument("--executable")
     p.add_argument("--model")
-    p.add_argument("--device", type=int)
+    microphone = p.add_mutually_exclusive_group()
+    microphone.add_argument("--device", type=int)
+    microphone.add_argument("--alsa-device", help="ALSA PCM device, e.g. plughw:CARD=Device,DEV=0")
+    p.add_argument("--show-transcript", action="store_true", help="Print recognized utterances locally for debugging")
     p.add_argument("--threshold", type=int, default=500)
     p.add_argument("--silent", action="store_true")
     p.add_argument("--voice", default="en-us+f3")
@@ -101,6 +104,7 @@ def main():
                 while True:
                     wait = 12 if assistant.gate.awake else 15
                     if not capture_utterance(wav, device=args.device,
+                                             alsa_device=args.alsa_device,
                                              threshold=args.threshold, wait_seconds=wait):
                         assistant.gate.reset()
                         continue
@@ -108,6 +112,8 @@ def main():
                         transcript = recognizer.transcribe(wav)
                     finally:
                         wav.unlink(missing_ok=True)
+                    if args.show_transcript:
+                        print("Transcript:", transcript, flush=True)
                     answer = assistant.handle(transcript)
                     if answer:
                         speak(answer, args.silent, args.voice)
