@@ -1,5 +1,7 @@
 # Project Context - IRIS
 
+> **Current checkpoint (December 22, 2026):** See [docs/IRIS_CURRENT_CHECKPOINT.md](docs/IRIS_CURRENT_CHECKPOINT.md). Later measured results and the simplified stock Robot HAT integration plan supersede earlier next-action notes. External relay experiments deferred; independent motor cutoff remains unverified.
+
 **Last checkpoint: December 20, 2026 (Arizona time)**
 **Current phase:** OV5647 intrinsic calibration and held-out validation complete; initial camera tuning and ORB/SIFT place-recognition experiments complete. MPU6500-compatible six-axis IMU communication, accelerometer calibration, automatic gyroscope startup calibration, coordinate mapping, relative orientation estimation, 65 Windows simulation tests, and stationary integrated Raspberry Pi software validation are complete. Initial sensor subsystems are validated for navigation development, not autonomous driving.
 **Immediate next task:** Finish IMU documentation, confirm the Pi test-suite output if needed, and commit/push the targeted IMU files from Windows. Then benchmark the existing ultrasonic reader and non-moving safety decisions, followed by lightweight object-detection inference and latency on Raspberry Pi. The drive motors remain disconnected pending power-load stability, independent cutoff and supervised motor testing.
