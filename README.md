@@ -9,7 +9,22 @@ Say **"Go near the chair," "Go to the bedroom," "Go to the kitchen,"** or **"Fin
 The project explores camera-based mapping and localization **without LiDAR**. These are development goals, not yet implemented capabilities.
 
 
-## Latest development checkpoint - December 18, 2026
+## Latest development checkpoint — December 22, 2026
+
+See [current integration checkpoint](docs/IRIS_CURRENT_CHECKPOINT.md) for measured
+hardware/voice/camera results and next actions. IRIS uses the stock Robot HAT V4
+for normal motion control; external relay experiments are deferred. The ESP32
+USB heartbeat/LED diagnostic passed, but independent propulsion cutoff remains
+unverified. No powered floor exploration is enabled. The next milestone is
+hardware-free movement command integration and recorded-data localization.
+
+- Pi audio wake/command and F3 voice playback tested; route preview only.
+- Camera intrinsics, IMU and ultrasonic validated for initial integration work.
+- YOLOE/OWLv2 Raspberry Pi benchmarks and concurrent sensor rates documented.
+- Elevated motor pulses and steering commands observed; floor braking unverified.
+- Visual recording and tracking diagnostics available; metric SLAM not complete.
+
+## Historical development checkpoint - December 18, 2026 (superseded above)
 
 ### Computer vision
 - Quantized OWLv2 ONNX inference verified on Windows.
@@ -88,7 +103,7 @@ Autonomous apartment navigation has not yet been demonstrated.
 | Ultrasonic sensor | Forward range sensing |
 | Three-channel grayscale sensor | Surface reflectivity |
 | USB microphone and HAT speaker | Voice input and feedback |
-| GY-521 MPU6050 | Planned inertial sensing (not connected) |
+| GY-521 MPU6500-compatible module | Inertial sensing, calibrated and integrated for initial experiments |
 
 ## Planned architecture
 
