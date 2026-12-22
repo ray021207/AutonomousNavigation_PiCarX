@@ -60,7 +60,7 @@ def exposure_gain(baseline_us, baseline_gain, target_us, minimum, maximum):
 
 
 def collect(duration, fps, output, calibration, manual_calibration=False,
-            exposure_us=None):
+            exposure_us=None, elevated_bench=False):
     from picamera2 import Picamera2
     from smbus2 import SMBus
     from src.hardware.mpu6050 import SixAxisIMU
@@ -78,7 +78,8 @@ def collect(duration, fps, output, calibration, manual_calibration=False,
     imu_times, cam_times, errors = [], [], []
     summary = {"status": "INCOMPLETE", "requested_seconds": duration,
                "target_camera_hz": fps, "clock_alignment_validated": False,
-               "metric_pose": False, "recording_mode": "manual_calibration" if manual_calibration else "stationary"}
+               "metric_pose": False, "recording_mode": ("elevated_bench" if elevated_bench else
+                                  "manual_calibration" if manual_calibration else "stationary")}
     summary_path = output / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2))
     with SMBus(1) as bus:
@@ -155,6 +156,10 @@ def collect(duration, fps, output, calibration, manual_calibration=False,
             last_phase = None
             phase_events = []
             print("Recording started. Keep camera mount fixed.", flush=True)
+            if elevated_bench:
+                print("Elevated bench recording active. This recorder does not control motors.", flush=True)
+                phase_events.append({"phase": "BENCH_RECORDING",
+                                     "cue_monotonic_ns": time.monotonic_ns()})
             with (output / "frames.jsonl").open("w") as log:
                 while not stop.is_set() and time.monotonic() < end:
                     if manual_calibration:
@@ -181,7 +186,8 @@ def collect(duration, fps, output, calibration, manual_calibration=False,
                                      "request_after_monotonic_ns": after,
                                      "host_boottime_ns": boot,
                                      "host_monotonic_ns": mono,
-                                     "cue_phase_at_request": last_phase[1] if last_phase else "HOLD"})
+                                     "cue_phase_at_request": ("BENCH_RECORDING" if elevated_bench else
+                                                              last_phase[1] if last_phase else "HOLD")})
                         log.write(json.dumps(meta) + "\n")
                         log.flush()
                     finally:
@@ -226,6 +232,8 @@ def main():
                    help="Confirm robot stationary and propulsion physically disconnected")
     mode.add_argument("--manual-calibration-confirmed", action="store_true",
                       help="Propulsion physically disconnected; stay still during startup, then follow manual cues")
+    mode.add_argument("--elevated-bench-confirmed", action="store_true",
+                      help="Secure stand, all wheels clear, independent physical cutoff verified; recorder does not actuate motors")
     a = p.parse_args()
     if not (1 <= a.duration <= 60 and 1 <= a.fps <= 10):
         p.error("Duration 1–60 seconds and FPS 1–10 required")
@@ -233,7 +241,7 @@ def main():
         p.error("Manual calibration uses a fixed 30-second recording")
     if a.exposure_us is not None and not 1000 <= a.exposure_us <= 30000:
         p.error("Exposure must be 1000–30000 microseconds")
-    collect(a.duration, a.fps, a.output, a.calibration, a.manual_calibration_confirmed, a.exposure_us)
+    collect(a.duration, a.fps, a.output, a.calibration, a.manual_calibration_confirmed, a.exposure_us, a.elevated_bench_confirmed)
 
 
 if __name__ == "__main__":
