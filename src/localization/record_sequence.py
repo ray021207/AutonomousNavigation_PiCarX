@@ -1,4 +1,4 @@
-"""Stationary camera + IMU data capture; no hardware motion APIs or fusion.
+"""Camera + IMU data capture; no hardware motion APIs or fusion.
 
 Records raw camera sensor timestamps and host monotonic/boottime samples,
 not a calibrated camera-IMU clock transform. IMU sample time is the driver's
@@ -37,7 +37,20 @@ def frame_metadata(meta):
             "scaler_crop": list(crop) if crop is not None else None}
 
 
-def collect(duration, fps, output, calibration):
+PHASES = (
+    (0, "HOLD", "Keep IRIS still."),
+    (5, "TRANSLATE", "Gently reposition the chassis forward 15–20 cm; do not force wheels."),
+    (12, "HOLD_AFTER_TRANSLATION", "Keep IRIS still."),
+    (17, "TURN", "Gently reposition the chassis through a small left yaw turn; camera fixed."),
+    (24, "HOLD_FINAL", "Keep IRIS still until completion."),
+)
+
+
+def motion_phase(elapsed):
+    return max((p for p in PHASES if p[0] <= elapsed), default=PHASES[0])
+
+
+def collect(duration, fps, output, calibration, manual_calibration=False):
     from picamera2 import Picamera2
     from smbus2 import SMBus
     from src.hardware.mpu6050 import SixAxisIMU
@@ -55,7 +68,7 @@ def collect(duration, fps, output, calibration):
     imu_times, cam_times, errors = [], [], []
     summary = {"status": "INCOMPLETE", "requested_seconds": duration,
                "target_camera_hz": fps, "clock_alignment_validated": False,
-               "metric_pose": False}
+               "metric_pose": False, "recording_mode": "manual_calibration" if manual_calibration else "stationary"}
     summary_path = output / "summary.json"
     summary_path.write_text(json.dumps(summary, indent=2))
     with SMBus(1) as bus:
@@ -107,8 +120,18 @@ def collect(duration, fps, output, calibration):
             worker = threading.Thread(target=imu_loop, name="imu-recorder")
             worker.start()
             next_frame = start
+            last_phase = None
+            phase_events = []
+            print("Recording started. Keep camera mount fixed.", flush=True)
             with (output / "frames.jsonl").open("w") as log:
                 while not stop.is_set() and time.monotonic() < end:
+                    if manual_calibration:
+                        phase = motion_phase(time.monotonic() - start)
+                        if phase != last_phase:
+                            print(f"[{phase[0]:02d}s] {phase[2]}", flush=True)
+                            phase_events.append({"phase": phase[1],
+                                                 "cue_monotonic_ns": time.monotonic_ns()})
+                            last_phase = phase
                     before = time.monotonic_ns()
                     request = camera.capture_request()
                     after = time.monotonic_ns()
@@ -125,7 +148,8 @@ def collect(duration, fps, output, calibration):
                         meta.update({"image": name, "request_before_monotonic_ns": before,
                                      "request_after_monotonic_ns": after,
                                      "host_boottime_ns": boot,
-                                     "host_monotonic_ns": mono})
+                                     "host_monotonic_ns": mono,
+                                     "cue_phase_at_request": last_phase[1] if last_phase else "HOLD"})
                         log.write(json.dumps(meta) + "\n")
                         log.flush()
                     finally:
@@ -144,7 +168,7 @@ def collect(duration, fps, output, calibration):
                 raise RuntimeError("Insufficient samples")
             summary.update({"status": "RECORDED_NOT_FUSED",
                             "camera": intervals([x / 1e9 for x in cam_times]),
-                            "imu": intervals(imu_times)})
+                            "imu": intervals(imu_times), "phase_cues": phase_events})
         finally:
             stop.set()
             if worker is not None:
@@ -164,14 +188,17 @@ def main():
     p.add_argument("--fps", type=float, default=5)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--calibration", default="local_data/calibration/camera_intrinsics.json")
-    p.add_argument("--stationary-confirmed", action="store_true",
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--stationary-confirmed", action="store_true",
                    help="Confirm robot stationary and propulsion physically disconnected")
+    mode.add_argument("--manual-calibration-confirmed", action="store_true",
+                      help="Propulsion physically disconnected; stay still during startup, then follow manual cues")
     a = p.parse_args()
     if not (1 <= a.duration <= 60 and 1 <= a.fps <= 10):
         p.error("Duration 1–60 seconds and FPS 1–10 required")
-    if not a.stationary_confirmed:
-        p.error("Stationary experiment only; disconnect propulsion before confirming")
-    collect(a.duration, a.fps, a.output, a.calibration)
+    if a.manual_calibration_confirmed and a.duration != 30:
+        p.error("Manual calibration uses a fixed 30-second recording")
+    collect(a.duration, a.fps, a.output, a.calibration, a.manual_calibration_confirmed)
 
 
 if __name__ == "__main__":
