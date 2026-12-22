@@ -27,6 +27,9 @@ class Assistant:
             self.pending = None
             return "Hello. Where would you like me to go?"
         self.pending = None
+        if event.kind == "EXPLORE":
+            return ("Exploration requested. I can rehearse it in simulation, but "
+                    "live mapping and motor safety are not ready. Motors are disabled.")
         if event.kind == "INVALID":
             return "I did not understand. Please say Hello Iris and repeat."
         goal = event.goal
