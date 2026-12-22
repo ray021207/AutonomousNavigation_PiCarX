@@ -1,0 +1,16 @@
+# Install only after microphone/TTS tests; deliberately never enables motors.
+# Replace paths/device as necessary for the actual Pi installation.
+[Unit]
+Description=IRIS offline voice and route preview (no motor control)
+After=sound.target
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/AutonomousNavigation_PiCarX
+EnvironmentFile=/home/pi/.config/iris-preview.env
+ExecStart=/home/pi/.venvs/iris-vision/bin/python -u -m src.runtime.assistant --executable ${WHISPER_CLI} --model ${WHISPER_MODEL}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
