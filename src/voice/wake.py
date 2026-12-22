@@ -7,6 +7,13 @@ _WAKE = re.compile(r"^(?:hello|hi)[\s,]+iris\b[\s,!.:;-]*", re.I)
 _STOP = re.compile(r"^(?:(?:(?:hello|hi)[\s,]+)?iris[\s,]+)?(?:stop|cancel|emergency stop|stop moving|cancel navigation)[.!?]*$", re.I)
 
 
+_EXPLORE = re.compile(
+    r"^(?:please\s+)?(?:explore(?:\s+and\s+map)?|map)"
+    r"(?:\s+(?:the|this|my))?\s+(?:apartment|room|living room|house|home)[.!?]*$",
+    re.I,
+)
+
+
 @dataclass(frozen=True)
 class Event:
     kind: str
@@ -37,5 +44,7 @@ class WakeGate:
         if not self.awake:
             return Event("IGNORE")
         self.reset()
+        if _EXPLORE.fullmatch(text):
+            return Event("EXPLORE")
         goal = parse_command(text)
         return Event("GOAL", goal) if goal else Event("INVALID")
