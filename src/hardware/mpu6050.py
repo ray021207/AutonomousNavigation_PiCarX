@@ -506,7 +506,9 @@ class SixAxisIMU:
             "max_calibration_noise_dps"
         ]:
             raise RuntimeError(
-                "Calibration rejected: gyro variation"
+                "Calibration rejected: gyro variation; "
+                + ", ".join(f"{axis}={value:.4f} dps" for axis, value in zip(AXES, gyro_noise))
+                + f"; limit={settings['max_calibration_noise_dps']:.4f} dps"
             )
 
         if max(abs(value) for value in bias) > settings[
