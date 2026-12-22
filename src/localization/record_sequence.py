@@ -33,6 +33,8 @@ def frame_metadata(meta):
     crop = meta.get("ScalerCrop")
     return {"sensor_timestamp_ns": timestamp,
             "exposure_us": meta.get("ExposureTime"),
+            "analogue_gain": meta.get("AnalogueGain"),
+            "digital_gain": meta.get("DigitalGain"),
             "frame_duration_us": meta.get("FrameDuration"),
             "scaler_crop": list(crop) if crop is not None else None}
 
@@ -50,7 +52,15 @@ def motion_phase(elapsed):
     return max((p for p in PHASES if p[0] <= elapsed), default=PHASES[0])
 
 
-def collect(duration, fps, output, calibration, manual_calibration=False):
+def exposure_gain(baseline_us, baseline_gain, target_us, minimum, maximum):
+    values = (baseline_us, baseline_gain, target_us, minimum, maximum)
+    if any(not math.isfinite(v) or v <= 0 for v in values) or maximum < minimum:
+        raise ValueError("Invalid exposure or gain")
+    return min(maximum, max(minimum, baseline_us * baseline_gain / target_us))
+
+
+def collect(duration, fps, output, calibration, manual_calibration=False,
+            exposure_us=None):
     from picamera2 import Picamera2
     from smbus2 import SMBus
     from src.hardware.mpu6050 import SixAxisIMU
@@ -88,6 +98,28 @@ def collect(duration, fps, output, calibration, manual_calibration=False):
             camera.start()
             camera_started = True
             time.sleep(2)
+            if exposure_us is not None:
+                baseline = camera.capture_metadata()
+                min_exp, max_exp, _ = camera.camera_controls["ExposureTime"]
+                min_gain, max_gain, _ = camera.camera_controls["AnalogueGain"]
+                if not min_exp <= exposure_us <= max_exp:
+                    raise ValueError("Exposure outside supported camera range")
+                gain = exposure_gain(baseline["ExposureTime"], baseline["AnalogueGain"],
+                                     exposure_us, float(min_gain), min(8.0, float(max_gain)))
+                camera.set_controls({"AeEnable": False, "ExposureTime": exposure_us,
+                                     "AnalogueGain": gain})
+                time.sleep(2)
+                observed = camera.capture_metadata()
+                summary["exposure_experiment"] = {
+                    "baseline_exposure_us": baseline["ExposureTime"],
+                    "baseline_analogue_gain": baseline["AnalogueGain"],
+                    "requested_exposure_us": exposure_us,
+                    "requested_analogue_gain": gain,
+                    "observed_exposure_us": observed.get("ExposureTime"),
+                    "observed_analogue_gain": observed.get("AnalogueGain")}
+                print("Exposure settings:", summary["exposure_experiment"], flush=True)
+                if not observed.get("ExposureTime") or abs(observed["ExposureTime"] - exposure_us) > max(500, exposure_us * .1):
+                    raise RuntimeError("Requested exposure not observed in metadata")
             start = time.monotonic()
             end = start + duration
 
@@ -187,6 +219,7 @@ def main():
     p.add_argument("--duration", type=float, default=15)
     p.add_argument("--fps", type=float, default=5)
     p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--exposure-us", type=int, help="Optional fixed exposure experiment, 1000–30000 microseconds")
     p.add_argument("--calibration", default="local_data/calibration/camera_intrinsics.json")
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--stationary-confirmed", action="store_true",
@@ -198,7 +231,9 @@ def main():
         p.error("Duration 1–60 seconds and FPS 1–10 required")
     if a.manual_calibration_confirmed and a.duration != 30:
         p.error("Manual calibration uses a fixed 30-second recording")
-    collect(a.duration, a.fps, a.output, a.calibration, a.manual_calibration_confirmed)
+    if a.exposure_us is not None and not 1000 <= a.exposure_us <= 30000:
+        p.error("Exposure must be 1000–30000 microseconds")
+    collect(a.duration, a.fps, a.output, a.calibration, a.manual_calibration_confirmed, a.exposure_us)
 
 
 if __name__ == "__main__":
