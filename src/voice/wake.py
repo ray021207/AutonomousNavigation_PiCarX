@@ -3,8 +3,8 @@ import re
 from dataclasses import dataclass
 from src.voice.intent_parser import parse_command
 
-_WAKE = re.compile(r"^hello[\s,]+iris\b[\s,!.:;-]*", re.I)
-_STOP = re.compile(r"^(?:(?:hello[\s,]+)?iris[\s,]+)?(?:stop|cancel|emergency stop|stop moving|cancel navigation)[.!?]*$", re.I)
+_WAKE = re.compile(r"^(?:hello|hi)[\s,]+iris\b[\s,!.:;-]*", re.I)
+_STOP = re.compile(r"^(?:(?:(?:hello|hi)[\s,]+)?iris[\s,]+)?(?:stop|cancel|emergency stop|stop moving|cancel navigation)[.!?]*$", re.I)
 
 
 @dataclass(frozen=True)
