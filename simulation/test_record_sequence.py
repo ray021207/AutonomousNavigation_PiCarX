@@ -1,5 +1,5 @@
 import unittest
-from src.localization.record_sequence import frame_metadata, intervals, motion_phase
+from src.localization.record_sequence import frame_metadata, intervals, motion_phase, exposure_gain
 
 
 class RecorderTests(unittest.TestCase):
@@ -33,3 +33,11 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(motion_phase(12)[1], "HOLD_AFTER_TRANSLATION")
         self.assertEqual(motion_phase(17)[1], "TURN")
         self.assertEqual(motion_phase(24)[1], "HOLD_FINAL")
+
+    def test_exposure_compensation(self):
+        self.assertAlmostEqual(exposure_gain(33000, 2, 10000, 1, 8), 6.6)
+        self.assertEqual(exposure_gain(33000, 4, 10000, 1, 8), 8)
+
+    def test_invalid_exposure(self):
+        with self.assertRaises(ValueError):
+            exposure_gain(0, 2, 10000, 1, 8)
