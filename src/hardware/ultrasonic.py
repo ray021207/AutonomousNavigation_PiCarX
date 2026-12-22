@@ -1,3 +1,9 @@
+"""Ultrasonic sensor interface for IRIS.
+
+Single-attempt measurements minimize retry latency.
+Invalid readings are passed to the safety controller.
+"""
+
 import time
 
 
@@ -10,10 +16,9 @@ class UltrasonicSensor:
         measured_at = time.monotonic()
 
         try:
-            distance = self.robot.ultrasonic.read()
+            distance = self.robot.ultrasonic.read(times=1)
 
-        except Exception as error:
-            print(f"Sensor error: {error}")
+        except Exception:
             distance = None
 
         return distance, measured_at
