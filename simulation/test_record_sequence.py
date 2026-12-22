@@ -1,5 +1,5 @@
 import unittest
-from src.localization.record_sequence import frame_metadata, intervals
+from src.localization.record_sequence import frame_metadata, intervals, motion_phase
 
 
 class RecorderTests(unittest.TestCase):
@@ -26,3 +26,10 @@ class RecorderTests(unittest.TestCase):
     def test_missing_timestamp(self):
         with self.assertRaises(ValueError):
             frame_metadata({})
+
+    def test_calibration_phase_boundaries(self):
+        self.assertEqual(motion_phase(0)[1], "HOLD")
+        self.assertEqual(motion_phase(5)[1], "TRANSLATE")
+        self.assertEqual(motion_phase(12)[1], "HOLD_AFTER_TRANSLATION")
+        self.assertEqual(motion_phase(17)[1], "TURN")
+        self.assertEqual(motion_phase(24)[1], "HOLD_FINAL")
