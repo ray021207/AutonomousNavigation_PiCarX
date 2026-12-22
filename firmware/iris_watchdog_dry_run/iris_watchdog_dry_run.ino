@@ -4,6 +4,8 @@
 // No pinMode, digitalWrite, Wi-Fi, or motor commands.
 WatchdogLogic watchdog;
 bool running = false;
+bool hostMode = false;
+bool inputOverflow = false;
 bool timeoutReported = false;
 uint32_t started = 0;
 uint32_t lastBeat = 0;
@@ -15,15 +17,44 @@ void setup() {
   Serial.println("IRIS ESP32 WATCHDOG DRY RUN");
   Serial.println("NO GPIO OUTPUT. NO RELAY OR MOTOR CONNECTION.");
   Serial.println("State: DISARMED. Type TEST then Enter; STOP cancels.");
+  Serial.println("USB host diagnostic: HOST_TEST, HB sequence, STOP, STATUS.");
 }
 
 void loop() {
   uint32_t now = millis();
-  while (Serial.available()) {
+  for (int budget = 64; budget > 0 && Serial.available(); --budget) {
     char c = Serial.read();
     if (c == '\n' || c == '\r') {
       inputLine.trim();
-      if (inputLine == "TEST" && !running) {
+      now = millis();
+      if (inputOverflow) {
+        watchdog.stop();
+        hostMode = running = false;
+        Serial.println("INVALID_INPUT");
+        inputOverflow = false;
+      } else if (inputLine == "STATUS") {
+        Serial.println("DRY_RUN_ONLY");
+      } else if (inputLine == "HOST_TEST" && !running && !hostMode) {
+        watchdog.stop();
+        watchdog.arm(now, true, true);  // simulated reset only
+        lastBeat = now;
+        hostMode = true;
+        Serial.println("HOST_READY");
+      } else if (inputLine.startsWith("HB ")) {
+        String digits = inputLine.substring(3);
+        bool valid = digits.length() > 0 && digits.length() <= 9;
+        for (unsigned int i = 0; i < digits.length(); ++i)
+          if (digits[i] < '0' || digits[i] > '9') valid = false;
+        if (hostMode && valid &&
+            watchdog.heartbeat(now, uint32_t(digits.toInt()), true, true)) {
+          lastBeat = now;
+          Serial.println("HB_OK");
+        } else {
+          watchdog.stop();
+          hostMode = running = false;
+          Serial.println("HB_REJECTED");
+        }
+      } else if (inputLine == "TEST" && !running && !hostMode) {
         watchdog.stop();
         watchdog.arm(now, true, true);  // simulated operator action only
         running = true;
@@ -34,16 +65,26 @@ void loop() {
         Serial.println("SIMULATED PERMIT: ON; internal test heartbeats");
       } else if (inputLine == "STOP") {
         watchdog.stop();
-        running = false;
+        running = hostMode = false;
         Serial.println("SIMULATED PERMIT: OFF (latched)");
       }
       inputLine = "";
-    } else if (inputLine.length() < 32) {
+    } else if (inputLine.length() < 32 && !inputOverflow) {
       inputLine += c;
+    } else {
+      inputOverflow = true;
     }
   }
 
   now = millis();
+  if (hostMode) {
+    watchdog.tick(now, true);
+    if (watchdog.state == WatchdogLogic::LATCHED) {
+      hostMode = false;
+      Serial.print("HOST_TIMEOUT age_ms=");
+      Serial.println(uint32_t(now - lastBeat));
+    }
+  }
   if (running) {
     if (uint32_t(now - started) < 1000 && uint32_t(now - lastBeat) >= 100) {
       if (watchdog.heartbeat(now, sequence++, true, true)) {
