@@ -43,15 +43,28 @@ class Assistant:
         return "No confirmed route is available. Motors remain disabled."
 
 
-def speak(text, silent=False):
+def speak(text, silent=False, voice="en-us+f3"):
+    """Synthesize before enabling the HAT amp, then play via the default sink."""
     print("IRIS:", text, flush=True)
-    if not silent:
-        # No shell evaluation, no network; bounded synthesis/playback process.
-        try:
-            subprocess.run(["espeak-ng", "-s", "155", "--", text],
-                           check=True, timeout=20)
-        except (OSError, subprocess.SubprocessError) as exc:
-            print("Speech output unavailable:", exc, flush=True)
+    if silent:
+        return True
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            wav = str(Path(folder) / "response.wav")
+            subprocess.run(["espeak-ng", "-v", voice, "-s", "150",
+                            "-w", wav, "--", text], check=True, timeout=20)
+            try:
+                subprocess.run(["robot_hat", "speaker", "enable"],
+                               check=True, timeout=10)
+                subprocess.run(["paplay", wav], check=True, timeout=30)
+            finally:
+                # Disable even if enable/playback fails or is interrupted.
+                subprocess.run(["robot_hat", "speaker", "disable"],
+                               check=True, timeout=10)
+        return True
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("Speech output unavailable:", exc, flush=True)
+        return False
 
 
 def main():
@@ -64,7 +77,11 @@ def main():
     p.add_argument("--device", type=int)
     p.add_argument("--threshold", type=int, default=500)
     p.add_argument("--silent", action="store_true")
+    p.add_argument("--voice", default="en-us+f3")
+    p.add_argument("--speaker-test", action="store_true", help="Play a greeting only; no microphone or model needed")
     args = p.parse_args()
+    if args.speaker_test:
+        return 0 if speak("Hello. I am Iris. Where would you like me to go?", args.silent, args.voice) else 1
     graph = SemanticMap.load(args.map) if args.map.exists() else SemanticMap()
     assistant = Assistant(graph, args.start)
     if not args.text and not (args.executable and args.model):
@@ -93,7 +110,7 @@ def main():
                         wav.unlink(missing_ok=True)
                     answer = assistant.handle(transcript)
                     if answer:
-                        speak(answer, args.silent)
+                        speak(answer, args.silent, args.voice)
     except (KeyboardInterrupt, EOFError):
         print("IRIS stopped. No movement dispatched.")
     finally:
@@ -101,4 +118,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
